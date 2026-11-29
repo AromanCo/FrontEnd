@@ -16,7 +16,7 @@ export default async function Shop({
       <header className="catalog-intro">
         <div>
           <h1 className="heading">کشف محصولات</h1>
-          <p className="mt-3 text-plum/70">مجموعه‌ای نمایشی برای آشنایی با خانواده‌های رایحه.</p>
+          <p>رایحه‌ها را بر اساس نام، برند یا خانواده پیدا کنید.</p>
         </div>
         <Link className="btn btn-atelier-outline justify-self-start" href="/studio/guided">
           شروع کشف با راهنما
@@ -73,17 +73,17 @@ async function CatalogResults({ search }: { search: ReturnType<typeof readCatalo
           <p className="catalog-result-count" aria-live="polite">
             نمایش {products.length.toLocaleString('fa-IR')} محصول در این صفحه
           </p>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="catalog-product-grid">
             {products.map(product => <ProductCard key={product.id} product={product} catalogSuffix={suffix} />)}
           </div>
-          <nav aria-label="صفحه‌بندی محصولات" className="mt-9 flex flex-wrap justify-center gap-3">
+          {(offset > 0 || products.length === limit) && <nav aria-label="صفحه‌بندی محصولات" className="mt-9 flex flex-wrap justify-center gap-3">
             {offset > 0 && (
               <Link className="btn btn-secondary" href={pageUrl(Math.max(0, offset - limit))}>قبلی</Link>
             )}
             {products.length === limit && (
               <Link className="btn btn-primary" href={pageUrl(offset + limit)}>نمایش بیشتر</Link>
             )}
-          </nav>
+          </nav>}
         </>
       ) : (
         <div className="card mt-8 p-8 text-center sm:p-12">

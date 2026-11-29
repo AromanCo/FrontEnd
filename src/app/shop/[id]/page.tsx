@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { catalog, type Product } from '@/lib/api/client';
 import { getReleaseScope, isDemoCheckoutEnabled } from '@/lib/release-scope';
 import { AddToDemoCart } from '@/components/catalog/AddToDemoCart';
+import { ProductConceptArt } from '@/components/catalog/ProductConceptArt';
 import { catalogSearchSuffix, readCatalogSearch } from '@/lib/catalog-search';
 
 export default async function ProductPage({ params, searchParams }: {
@@ -52,7 +53,7 @@ export default async function ProductPage({ params, searchParams }: {
   const productIsDemo = product.is_demo;
 
   return (
-    <article className="container section">
+    <article className="container section product-detail-page">
       <Link className="text-link" href={returnHref}>{returnLabel} <span aria-hidden="true">↗</span></Link>
       <div className="product-detail-layout">
         <header className="product-detail-heading">
@@ -66,10 +67,7 @@ export default async function ProductPage({ params, searchParams }: {
             </dl>
           )}
         </header>
-        <div className="product-detail-art flex min-h-64 flex-col items-center justify-center gap-4 p-5 md:min-h-96">
-          <div className="bottle !h-52 !w-32 md:!h-64 md:!w-40" aria-hidden="true" />
-          <span className="text-sm text-plum/80">تصویر مفهومی</span>
-        </div>
+        <ProductConceptArt slug={product.slug} className="product-detail-art" />
         <div className="product-detail-body">
           {scope === 'exploration' && (
             <p className="mt-4 text-sm leading-7 text-plum/70">
@@ -77,17 +75,21 @@ export default async function ProductPage({ params, searchParams }: {
             </p>
           )}
 
-          <h2 className="mt-7 text-xl font-semibold">گونه‌ها</h2>
+          <h2 className="product-variant-heading">گونه‌ها</h2>
           {variantList.status === 'rejected' ? (
             <div className="card mt-3 p-4">
               <p role="alert">فهرست گونه‌های این محصول بارگذاری نشد.</p>
               <a className="btn btn-secondary mt-3" href={retryHref}>تلاش دوباره</a>
             </div>
           ) : variantList.value.length ? (
-            <ul className="mt-3 space-y-2">
+            <ul className="product-variant-list">
               {variantList.value.map(variant => (
-                <li className="card p-4" key={variant.id}>
-                  {variant.label}{variant.volume_ml ? ` · ${variant.volume_ml} میلی‌لیتر` : ''}{variant.is_demo ? ' · نمایشی' : ''}
+                <li className="product-variant" key={variant.id}>
+                  <div>
+                    <strong>{variant.label}</strong>
+                    {variant.is_demo && <span className="product-variant-demo">نمایشی</span>}
+                  </div>
+                  {variant.volume_ml != null && <span>{variant.volume_ml.toLocaleString('fa-IR')} میلی‌لیتر</span>}
                   {demoCheckout && productIsDemo && variant.is_demo && (
                     <AddToDemoCart variantId={variant.id} name={`${productName} · ${variant.label}`} />
                   )}
