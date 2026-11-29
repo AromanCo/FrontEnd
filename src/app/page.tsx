@@ -38,7 +38,7 @@ export default async function Home() {
           </div>
         </div>
         <figure className="hero-photo">
-          <Image src="/images/atelier-editorial.webp" alt="" fill preload sizes="(max-width: 760px) 100vw, 55vw" />
+          <Image src="/images/atelier-editorial.webp" alt="" fill preload sizes="(max-width: 900px) 100vw, (max-width: 1280px) 54vw, 680px" />
           <figcaption>تصویر مفهومی</figcaption>
         </figure>
       </div>
@@ -47,11 +47,10 @@ export default async function Home() {
     <section className="home-discovery section" id="discover">
       <div className="container">
         <header className="section-editorial-heading">
-          <div><h2 className="heading">رایحه‌هایی برای کشف</h2><p>برای شناخت رایحه‌ها، از نمونه‌های این مجموعه شروع کنید.</p></div>
+          <div><h2 className="heading">رایحه‌هایی برای کشف</h2></div>
           <Link className="text-link" href="/shop">دیدن مجموعه رایحه‌ها <span aria-hidden="true">←</span></Link>
         </header>
         {unavailable ? <p className="catalog-state" role="status">کاتالوگ در دسترس نیست. لطفاً کمی بعد دوباره سر بزنید.</p> : products.length ? <div className="home-product-grid">{products.map(product => <ProductCard key={product.id} product={product} />)}</div> : <p className="catalog-state">هنوز محصولی در کاتالوگ ثبت نشده است.</p>}
-        <p className="demo-data-note">تصویرها مفهومی‌اند و نمای واقعی محصولات را نشان نمی‌دهند.</p>
       </div>
     </section>
 
