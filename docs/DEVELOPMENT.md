@@ -1,5 +1,46 @@
 # Local development
 
+## Full local reference-catalog preview
+
+This isolated preview starts from a new, disposable SQLite database and pins
+Backend PR #35's explicit reference-catalog loader to
+`b77af2bd1474484df4ab22845e109c455e53de9e`. It runs migrations, prepares the
+existing six families and 24 notes, then loads only the three reference
+fragrances (three products and five variants). It does not run the general
+demo seed or enable cart/checkout. Requires Python 3.12 and the Backend
+environment with its dependencies installed. From the FrontEnd worktree:
+
+```bash
+AROMAN_TEST_BACKEND_DIR="$PWD/../Backend" \
+AROMAN_TEST_PYTHON="$PWD/../../../Backend/.venv/bin/python" \
+npm run preview:reference:local
+```
+
+Open the printed `AROMAN reference preview` URL. API and FrontEnd bind to
+loopback. The runner prints the private FakeSMS Unix socket; after requesting
+an OTP in the login dialog, retrieve the local test code with:
+
+```bash
+python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.sendall((sys.argv[2]+"\n").encode()); print(s.makefile().readline().strip())' "$otp_socket" +989121234567
+```
+
+Stop with Ctrl+C; the runner stops both services and removes its temporary DB.
+The account journey can be checked against the running preview in another
+terminal using its printed values:
+
+```bash
+FRONTEND_ORIGIN="$frontend_origin" \
+AROMAN_BROWSER_API_BASE_URL="$api_origin/api/v1" \
+AROMAN_TEST_OTP_SOCKET="$otp_socket" \
+AROMAN_TEST_DB_MODE=sqlite npm run test:browser:reference-preview
+```
+
+That targeted journey checks the reference catalog, woody filter, detail
+return preserving the filter, Guided-to-Creative concept save, FakeSMS login,
+account reopen, and persisted Creative edit. It does not exercise cart/orders.
+The separate demo checkout preview still requires Backend PR #34; real SMS and
+payment providers remain release decisions.
+
 ## Interactive MVP preview
 
 Use separate FrontEnd and Backend checkouts. The launcher expects Backend
