@@ -52,24 +52,19 @@ export default async function ProductPage({ params, searchParams }: {
   const productIsDemo = product.is_demo;
 
   return (
-    <article className="container section">
-      <Link className="text-link" href={returnHref}>{returnLabel} <span aria-hidden="true">↗</span></Link>
+    <article className="container section product-detail-page">
+      <Link className="text-link product-backlink" href={returnHref}><span aria-hidden="true">→</span>{returnLabel}</Link>
       <div className="product-detail-layout">
         <header className="product-detail-heading">
-          {product.is_demo && <p className="eyebrow">محصول نمایشی</p>}
-          <h1 className="heading mt-2">{product.name}</h1>
-          <p className="mt-4 leading-8">{product.description || 'توضیحی برای این محصول ثبت نشده است.'}</p>
-          {(brand || family) && (
+          <p className="eyebrow product-detail-kicker">{product.is_demo ? 'نمونهٔ نمایشی' : 'عطر منتخب'}{brand ? ` · ${brand.name}` : ''}</p>
+          <h1 className="heading">{product.name}</h1>
+          <p className="product-detail-description">{product.description || 'توضیحی برای این محصول ثبت نشده است.'}</p>
+          {family && (
             <dl className="product-detail-facets">
-              {brand && <div><dt>برند</dt><dd>{brand.name}</dd></div>}
-              {family && <div><dt>خانوادهٔ رایحه</dt><dd>{family.name}</dd></div>}
+              <div><dt>خانوادهٔ رایحه</dt><dd>{family.name}</dd></div>
             </dl>
           )}
         </header>
-        <div className="product-detail-art flex min-h-64 flex-col items-center justify-center gap-4 p-5 md:min-h-96">
-          <div className="bottle !h-52 !w-32 md:!h-64 md:!w-40" aria-hidden="true" />
-          <span className="text-sm text-plum/80">تصویر مفهومی</span>
-        </div>
         <div className="product-detail-body">
           {scope === 'exploration' && (
             <p className="mt-4 text-sm leading-7 text-plum/70">
@@ -77,17 +72,24 @@ export default async function ProductPage({ params, searchParams }: {
             </p>
           )}
 
-          <h2 className="mt-7 text-xl font-semibold">گونه‌ها</h2>
+          <div className="product-variant-heading">
+            <div><p className="eyebrow">انتخاب حجم</p><h2>غلظت و حجم</h2></div>
+            <span>گونه‌های موجود</span>
+          </div>
           {variantList.status === 'rejected' ? (
             <div className="card mt-3 p-4">
               <p role="alert">فهرست گونه‌های این محصول بارگذاری نشد.</p>
               <a className="btn btn-secondary mt-3" href={retryHref}>تلاش دوباره</a>
             </div>
           ) : variantList.value.length ? (
-            <ul className="mt-3 space-y-2">
+            <ul className="product-variant-list">
               {variantList.value.map(variant => (
-                <li className="card p-4" key={variant.id}>
-                  {variant.label}{variant.volume_ml ? ` · ${variant.volume_ml} میلی‌لیتر` : ''}{variant.is_demo ? ' · نمایشی' : ''}
+                <li className="product-variant-card" key={variant.id}>
+                  <div className="product-variant-copy">
+                    <strong>{variant.label}</strong>
+                    <span>{variant.volume_ml ? `${variant.volume_ml} میلی‌لیتر` : 'حجم ثبت نشده'}</span>
+                  </div>
+                  {variant.is_demo && <span className="product-demo-badge">نمایشی</span>}
                   {demoCheckout && productIsDemo && variant.is_demo && (
                     <AddToDemoCart variantId={variant.id} name={`${productName} · ${variant.label}`} />
                   )}
@@ -109,6 +111,10 @@ export default async function ProductPage({ params, searchParams }: {
               : 'قیمت، موجودی و خرید آنلاین هنوز در دسترس نیستند.'}
           </p>
         </div>
+        <figure className="product-detail-art">
+          <div className="bottle" aria-hidden="true" />
+          <figcaption>تصویر مفهومی؛ تصویر واقعی محصول در دسترس نیست</figcaption>
+        </figure>
       </div>
     </article>
   );

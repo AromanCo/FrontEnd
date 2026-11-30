@@ -15,8 +15,9 @@ export default async function Shop({
     <div className="container section catalog-page">
       <header className="catalog-intro">
         <div>
-          <h1 className="heading">کشف محصولات</h1>
-          <p className="mt-3 text-plum/70">مجموعه‌ای نمایشی برای آشنایی با خانواده‌های رایحه.</p>
+          <p className="eyebrow">کاتالوگ آرومان</p>
+          <h1 className="heading">رایحه را انتخاب کنید</h1>
+          <p className="mt-3 text-plum/70">عطرها را بر اساس نام، برند یا خانوادهٔ رایحه پیدا کنید.</p>
         </div>
         <Link className="btn btn-atelier-outline justify-self-start" href="/studio/guided">
           شروع کشف با راهنما

@@ -30,6 +30,7 @@
     "test:browser": "node scripts/browser-journey.mjs",
     "test:browser:public-showcase": "node scripts/public-showcase-journey.mjs",
     "test:browser:reference-preview": "node scripts/reference-preview-account-journey.mjs",
+    "test:browser:storefront-redesign": "node scripts/storefront-redesign-journey.mjs",
     "test:browser:public-catalog-same-origin": "node scripts/public-catalog-same-origin-journey.mjs",
     "test:browser:responsive": "node scripts/responsive-studio-journey.mjs",
     "test:browser:guided": "node scripts/guided-studio-journey.mjs && node scripts/guided-handoff-route-journey.mjs",
