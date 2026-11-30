@@ -2,17 +2,48 @@
 
 ## Full local reference-catalog preview
 
-This isolated preview starts from a new, disposable SQLite database and pins
-Backend PR #35's explicit reference-catalog loader to
-`b77af2bd1474484df4ab22845e109c455e53de9e`. It runs migrations, prepares the
-existing six families and 24 notes, then loads only the three reference
-fragrances (three products and five variants). It does not run the general
-demo seed or enable cart/checkout. Requires Python 3.12 and the Backend
-environment with its dependencies installed. From the FrontEnd worktree:
+This isolated preview starts from a new, disposable SQLite database. It runs
+migrations, prepares the existing six families and 24 notes, then loads only
+the three reference fragrances (three products and five variants). It does not
+run the general demo seed or enable cart/checkout.
+
+The loader comes from Backend PR #35 at
+`b77af2bd1474484df4ab22845e109c455e53de9e`. The preview requires the local
+Backend setup commit `d2d026ab01da57b7d18a7fcc2e640edb629d481e`, whose parent
+is that PR #35 revision and which adds the explicit taxonomy preparation
+step. The runner verifies both revisions. The following creates clean
+worktrees from the local committed branches (they have not been pushed), then
+fetches and verifies the PR #35 dependency:
+
+```bash
+PREVIEW_ROOT="$HOME/Dev/Aroman/.aroman-tests/final-local-structure-clean"
+FRONTEND_REPO="$HOME/Dev/Aroman/FrontEnd"
+BACKEND_REPO="$HOME/Dev/Aroman/Backend"
+git -C "$FRONTEND_REPO" worktree add --detach "$PREVIEW_ROOT/FrontEnd" feat/final-local-structure-function
+git -C "$BACKEND_REPO" worktree add --detach "$PREVIEW_ROOT/Backend" feat/final-local-structure-backend
+git -C "$BACKEND_REPO" fetch --no-tags origin refs/pull/35/head
+test "$(git -C "$BACKEND_REPO" rev-parse FETCH_HEAD)" = b77af2bd1474484df4ab22845e109c455e53de9e
+git -C "$BACKEND_REPO" merge-base --is-ancestor b77af2bd1474484df4ab22845e109c455e53de9e d2d026ab01da57b7d18a7fcc2e640edb629d481e
+test "$(git -C "$PREVIEW_ROOT/Backend" rev-parse HEAD)" = d2d026ab01da57b7d18a7fcc2e640edb629d481e
+```
+
+The Frontend baseline is `origin/develop` plus this local preview commit; it
+does not include Frontend PR #103. Requires Python 3.12. Prepare dependencies
+in the clean worktrees:
+
+```bash
+(cd "$PREVIEW_ROOT/Backend" && python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]')
+(cd "$PREVIEW_ROOT/FrontEnd" && npm ci)
+```
+
+The launcher starts the API with the Backend worktree as its working
+directory, as required for Alembic to find `alembic.ini`. If starting the API
+manually, use that Backend directory as `cwd`, not the FrontEnd directory.
+Then, from FrontEnd:
 
 ```bash
 AROMAN_TEST_BACKEND_DIR="$PWD/../Backend" \
-AROMAN_TEST_PYTHON="$PWD/../../../Backend/.venv/bin/python" \
+AROMAN_TEST_PYTHON="$PWD/../Backend/.venv/bin/python" \
 npm run preview:reference:local
 ```
 

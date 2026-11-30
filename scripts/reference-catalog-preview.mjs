@@ -9,10 +9,16 @@ import { join, resolve } from 'node:path';
 
 const frontend = resolve(import.meta.dirname, '..');
 const backend = resolve(process.env.AROMAN_TEST_BACKEND_DIR || join(frontend, '..', 'Backend'));
-const backendSha = 'b77af2bd1474484df4ab22845e109c455e53de9e';
+const backendSha = 'd2d026ab01da57b7d18a7fcc2e640edb629d481e';
+const pr35LoaderSha = 'b77af2bd1474484df4ab22845e109c455e53de9e';
 const revision = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: backend, encoding: 'utf8' });
 assert.equal(revision.status, 0, `Backend checkout unavailable: ${revision.stderr}`);
-assert.equal(revision.stdout.trim(), backendSha, 'Backend checkout must be the PR #35 loader revision');
+assert.equal(revision.stdout.trim(), backendSha, 'Backend checkout must be the final local preview setup commit');
+const loaderAncestor = spawnSync('git', ['merge-base', '--is-ancestor', pr35LoaderSha, backendSha], {
+  cwd: backend,
+  encoding: 'utf8',
+});
+assert.equal(loaderAncestor.status, 0, 'Backend preview setup must retain the loader from PR #35');
 
 const python = resolve(process.env.AROMAN_TEST_PYTHON || join(backend, '.venv/bin/python'));
 const originalTsconfig = await readFile(join(frontend, 'tsconfig.json'), 'utf8');
