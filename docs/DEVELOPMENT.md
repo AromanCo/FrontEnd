@@ -1,5 +1,106 @@
 # Local development
 
+## Full local reference-catalog preview
+
+This isolated preview starts from a new, disposable SQLite database. It runs
+migrations, prepares the existing six families and 24 notes, then loads only
+the three reference fragrances (three products and five variants). It does not
+run the general demo seed or enable cart/checkout.
+
+The loader comes from Backend PR #35 at
+`b77af2bd1474484df4ab22845e109c455e53de9e`. The preview uses Backend
+`d2d026ab01da57b7d18a7fcc2e640edb629d481e`, which adds the explicit taxonomy
+preparation step. While PRs #104 and #35 are open, fetch their review refs from
+GitHub; no unpublished local branch names are needed. This starts from fresh
+clones and creates detached worktrees at the PR heads:
+
+```bash
+PREVIEW_ROOT="$HOME/Dev/Aroman/.aroman-tests/reference-catalog-preview"
+mkdir -p "$PREVIEW_ROOT/repos"
+git clone --no-checkout https://github.com/AromanCo/FrontEnd.git "$PREVIEW_ROOT/repos/FrontEnd"
+git -C "$PREVIEW_ROOT/repos/FrontEnd" fetch --no-tags origin refs/pull/104/head:refs/remotes/origin/pr/104
+git clone --no-checkout https://github.com/AromanCo/Backend.git "$PREVIEW_ROOT/repos/Backend"
+git -C "$PREVIEW_ROOT/repos/Backend" fetch --no-tags origin refs/pull/35/head:refs/remotes/origin/pr/35
+
+FRONTEND_REF=refs/remotes/origin/pr/104
+BACKEND_REF=refs/remotes/origin/pr/35
+test "$(git -C "$PREVIEW_ROOT/repos/Backend" rev-parse "$BACKEND_REF")" = d2d026ab01da57b7d18a7fcc2e640edb629d481e
+git -C "$PREVIEW_ROOT/repos/Backend" merge-base --is-ancestor b77af2bd1474484df4ab22845e109c455e53de9e "$BACKEND_REF"
+git -C "$PREVIEW_ROOT/repos/FrontEnd" worktree add --detach "$PREVIEW_ROOT/FrontEnd" "$FRONTEND_REF"
+git -C "$PREVIEW_ROOT/repos/Backend" worktree add --detach "$PREVIEW_ROOT/Backend" "$BACKEND_REF"
+test "$(git -C "$PREVIEW_ROOT/Backend" rev-parse HEAD)" = d2d026ab01da57b7d18a7fcc2e640edb629d481e
+```
+
+After both PRs merge, stop the preview. In the repositories cloned above,
+fetch `develop` in both repositories. Use the current Frontend `develop` for
+the Frontend worktree, and first verify that the exact Backend preview commit
+is contained in Backend `develop`; then create its worktree at that pinned
+commit:
+
+```bash
+MERGED_ROOT="$PREVIEW_ROOT/merged"
+mkdir -p "$MERGED_ROOT"
+git -C "$PREVIEW_ROOT/repos/FrontEnd" fetch --no-tags origin refs/heads/develop:refs/remotes/origin/develop
+git -C "$PREVIEW_ROOT/repos/Backend" fetch --no-tags origin refs/heads/develop:refs/remotes/origin/develop
+FRONTEND_REF=refs/remotes/origin/develop
+git -C "$PREVIEW_ROOT/repos/FrontEnd" worktree add --detach "$MERGED_ROOT/FrontEnd" "$FRONTEND_REF"
+BACKEND_DEVELOP_REF=refs/remotes/origin/develop
+BACKEND_PREVIEW_SHA=d2d026ab01da57b7d18a7fcc2e640edb629d481e
+git -C "$PREVIEW_ROOT/repos/Backend" merge-base --is-ancestor "$BACKEND_PREVIEW_SHA" "$BACKEND_DEVELOP_REF"
+git -C "$PREVIEW_ROOT/repos/Backend" worktree add --detach "$MERGED_ROOT/Backend" "$BACKEND_PREVIEW_SHA"
+test "$(git -C "$MERGED_ROOT/Backend" rev-parse HEAD)" = "$BACKEND_PREVIEW_SHA"
+PREVIEW_ROOT="$MERGED_ROOT"
+```
+
+Backend PR #35 must use a merge method that preserves commit
+`d2d026ab01da57b7d18a7fcc2e640edb629d481e` in `develop` (a merge commit or
+fast-forward); squash or rebase merging changes that commit and will fail the
+ancestry check. While the PRs are open, the Frontend preview uses PR #104 and
+the exact Backend preview revision above; the earlier design draft PR #103 is
+not part of it. Requires Python 3.12.
+Prepare dependencies in the worktrees:
+
+```bash
+(cd "$PREVIEW_ROOT/Backend" && python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]')
+(cd "$PREVIEW_ROOT/FrontEnd" && npm ci)
+```
+
+The launcher starts the API with the Backend worktree as its working
+directory, as required for Alembic to find `alembic.ini`. If starting the API
+manually, use that Backend directory as `cwd`, not the FrontEnd directory.
+Then, from FrontEnd:
+
+```bash
+AROMAN_TEST_BACKEND_DIR="$PWD/../Backend" \
+AROMAN_TEST_PYTHON="$PWD/../Backend/.venv/bin/python" \
+npm run preview:reference:local
+```
+
+Open the printed `AROMAN reference preview` URL. API and FrontEnd bind to
+loopback. The runner prints the private FakeSMS Unix socket; after requesting
+an OTP in the login dialog, retrieve the local test code with:
+
+```bash
+python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.sendall((sys.argv[2]+"\n").encode()); print(s.makefile().readline().strip())' "$otp_socket" +989121234567
+```
+
+Stop with Ctrl+C; the runner stops both services and removes its temporary DB.
+The account journey can be checked against the running preview in another
+terminal using its printed values:
+
+```bash
+FRONTEND_ORIGIN="$frontend_origin" \
+AROMAN_BROWSER_API_BASE_URL="$api_origin/api/v1" \
+AROMAN_TEST_OTP_SOCKET="$otp_socket" \
+AROMAN_TEST_DB_MODE=sqlite npm run test:browser:reference-preview
+```
+
+That targeted journey checks the reference catalog, woody filter, detail
+return preserving the filter, Guided-to-Creative concept save, FakeSMS login,
+account reopen, and persisted Creative edit. It does not exercise cart/orders.
+The separate demo checkout preview still requires Backend PR #34; real SMS and
+payment providers remain release decisions.
+
 ## Interactive MVP preview
 
 Use separate FrontEnd and Backend checkouts. The launcher expects Backend

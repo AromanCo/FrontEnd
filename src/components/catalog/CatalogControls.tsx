@@ -57,42 +57,44 @@ export function CatalogControls({ q, brandId, familyId, brands, families }: Prop
           if (!pending) apply(draft.q, draft.brandId, draft.familyId);
         }}
       >
-        <div className="catalog-search-field">
-          <label className="text-sm" htmlFor="catalog-product-search">جستجوی نام</label>
-          <input
-            id="catalog-product-search"
-            className="input"
-            type="search"
-            maxLength={100}
-            value={draft.q}
-            onChange={event => setDraft({ ...draft, q: event.target.value })}
-            placeholder="نام محصول"
-          />
+        <div className="catalog-control-toolbar">
+          <div className="catalog-search-field">
+            <label htmlFor="catalog-product-search">جستجوی نام عطر</label>
+            <input
+              id="catalog-product-search"
+              className="input"
+              type="search"
+              maxLength={100}
+              value={draft.q}
+              onChange={event => setDraft({ ...draft, q: event.target.value })}
+              placeholder="مثلاً چوبی، گلی یا نام عطر"
+            />
+          </div>
+          <button type="button" className="btn btn-secondary catalog-filter-toggle" aria-expanded={showFilters}
+            aria-controls={`${fieldId}-options`} onClick={() => setShowFilters(open => !open)}>
+            {showFilters ? 'بستن فیلترها' : 'فیلتر برند و خانواده'}
+          </button>
+          <button type="submit" className="btn btn-primary catalog-search-submit" disabled={pending}>
+            <span className={pending ? 'catalog-submit-label' : undefined}>اعمال فیلتر</span>
+            {pending && <span role="status" className="catalog-submit-pending">در حال به‌روزرسانی…</span>}
+          </button>
         </div>
-        <button type="button" className="btn btn-secondary catalog-filter-toggle" aria-expanded={showFilters}
-          aria-controls={`${fieldId}-options`} onClick={() => setShowFilters(open => !open)}>
-          فیلترهای برند و خانواده
-        </button>
         <div id={`${fieldId}-options`} className="catalog-filter-options" data-expanded={showFilters}>
           <div className="grid min-w-0 gap-2">
-            <label className="text-sm" htmlFor={`${fieldId}-brand`}>برند</label>
+            <label htmlFor={`${fieldId}-brand`}>برند</label>
             <select className="input" id={`${fieldId}-brand`} value={draft.brandId} onChange={event => setDraft({ ...draft, brandId: event.target.value })}>
               <option value="">همه برندها</option>
               {brands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <label className="text-sm" htmlFor={`${fieldId}-family`}>خانواده رایحه</label>
+            <label htmlFor={`${fieldId}-family`}>خانوادهٔ رایحه</label>
             <select className="input" id={`${fieldId}-family`} value={draft.familyId} onChange={event => setDraft({ ...draft, familyId: event.target.value })}>
               <option value="">همه خانواده‌ها</option>
               {families.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </div>
         </div>
-        <button type="submit" className="btn btn-primary catalog-search-submit" disabled={pending}>
-          <span className={pending ? 'catalog-submit-label' : undefined}>اعمال فیلتر</span>
-          {pending && <span role="status" className="catalog-submit-pending">در حال به‌روزرسانی…</span>}
-        </button>
       </form>
 
       {activeFilters.length > 0 && (

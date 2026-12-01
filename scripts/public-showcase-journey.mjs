@@ -47,7 +47,7 @@ async function expectAdvisorControlsVisible(targetPage) {
 }
 try {
   for (const [path, heading] of [
-    ['/', 'رایحه‌ای که'], ['/shop', 'کشف محصولات'], ['/studio/guided', ''], ['/studio/creative', 'روایت رایحه'],
+    ['/', 'رایحه‌ای که'], ['/shop', 'رایحه را انتخاب کنید'], ['/studio/guided', ''], ['/studio/creative', 'روایت رایحه'],
   ]) {
     const response = await page.goto(new URL(path, origin).href, { waitUntil: 'domcontentloaded' });
     assert.equal(response?.status(), 200, `${path} should be public`);
@@ -60,19 +60,13 @@ try {
   await page.goto(new URL('/', origin).href);
   await desktopPage.goto(new URL('/', origin).href, { waitUntil: 'domcontentloaded' });
   for (const [homePage, viewport] of [[page, 'mobile'], [desktopPage, 'desktop']]) {
-    const paths = homePage.getByRole('navigation', { name: 'مسیرهای شروع آرومان' });
-    const destinations = [
-      ['شروع کشف با راهنما', '/studio/guided'],
-      ['ساخت مفهوم رایحه', '/studio/creative'],
-      ['کشف مجموعه رایحه‌ها', '/shop'],
-    ];
-    for (const [name, href] of destinations) {
-      const link = paths.getByRole('link', { name, exact: true });
+    const paths = homePage.getByRole('navigation', { name: 'دو راه برای شروع' });
+    const destinations = ['/shop', '/studio/guided'];
+    for (const href of destinations) {
+      const link = paths.locator(`a[href="${href}"]`);
       await link.waitFor({ state: 'visible' });
       assert.equal(await link.getAttribute('href'), href, `${viewport} homepage entry should link to ${href}`);
     }
-    const primary = paths.getByRole('link').first();
-    assert.equal(await primary.getAttribute('href'), '/studio/guided');
 
     const firstChoice = homePage.getByRole('group', { name: 'رایحهٔ شما چه حسی داشته باشد؟' });
     await firstChoice.getByRole('link', { name: 'نزدیک و لطیف', exact: true }).click();
@@ -95,16 +89,20 @@ try {
   await catalogGuidedLink.waitFor({ state: 'visible' });
   assert.equal(await catalogGuidedLink.getAttribute('href'), '/studio/guided');
   const filters = shopMain.getByRole('search', { name: 'جستجو و فیلتر محصولات' });
-  const filterToggle = filters.getByRole('button', { name: 'فیلترهای برند و خانواده' });
+  const filterToggle = filters.locator('.catalog-filter-toggle');
+  assert.equal((await filterToggle.innerText()).trim(), 'فیلتر برند و خانواده');
   assert.equal(await filterToggle.getAttribute('aria-expanded'), 'false');
   assert.ok(await filters.getByRole('searchbox').isVisible());
   await filterToggle.click();
   assert.equal(await filterToggle.getAttribute('aria-expanded'), 'true');
+  assert.equal((await filterToggle.innerText()).trim(), 'بستن فیلترها');
   await filterToggle.focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await filters.getByRole('button', { name: 'اعمال فیلتر', exact: true }).evaluate(element => element === document.activeElement));
   await page.keyboard.press('Tab');
   assert.ok(await filters.getByLabel('برند', { exact: true }).evaluate(element => element === document.activeElement));
   await filters.getByLabel('برند', { exact: true }).waitFor({ state: 'visible' });
-  await filters.getByLabel('خانواده رایحه', { exact: true }).waitFor({ state: 'visible' });
+  await filters.getByLabel(/خانواده.*رایحه/).waitFor({ state: 'visible' });
   await shopMain.locator('.product-detail-link').first().click();
   await page.waitForURL(url => /^\/shop\/[^/]+$/.test(url.pathname));
   const returnToCatalog = shopMain.getByRole('link', { name: 'بازگشت به مجموعه', exact: true });

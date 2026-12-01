@@ -32,9 +32,9 @@ describe('CatalogControls', () => {
 
   it('submits the three filters with trimmed search and resets pagination', () => {
     mount();
-    fireEvent.change(screen.getByPlaceholderText('نام محصول'), { target: { value: '  گل  ' } });
+    fireEvent.change(screen.getByLabelText('جستجوی نام عطر'), { target: { value: '  گل  ' } });
     fireEvent.change(screen.getByLabelText('برند'), { target: { value: 'brand-1' } });
-    fireEvent.change(screen.getByLabelText('خانواده رایحه'), { target: { value: 'family-1' } });
+    fireEvent.change(screen.getByLabelText(/خانواده.*رایحه/), { target: { value: 'family-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'اعمال فیلتر' }));
 
     const target = mockRouter.push.mock.calls[0][0] as string;

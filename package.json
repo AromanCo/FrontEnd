@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "preview:mvp:local": "node scripts/real-stack-runner.mjs mvp-preview",
+    "preview:reference:local": "node scripts/reference-catalog-preview.mjs",
     "preview:checkout:local": "node scripts/real-stack-runner.mjs mvp-checkout",
     "build": "node scripts/public-showcase-build.mjs",
     "start": "node scripts/public-showcase-start.mjs",
@@ -28,6 +29,8 @@
     "screenshots:visual": "node scripts/capture-visual-alignment.mjs",
     "test:browser": "node scripts/browser-journey.mjs",
     "test:browser:public-showcase": "node scripts/public-showcase-journey.mjs",
+    "test:browser:reference-preview": "node scripts/reference-preview-account-journey.mjs",
+    "test:browser:storefront-redesign": "node scripts/storefront-redesign-journey.mjs",
     "test:browser:public-catalog-same-origin": "node scripts/public-catalog-same-origin-journey.mjs",
     "test:browser:responsive": "node scripts/responsive-studio-journey.mjs",
     "test:browser:guided": "node scripts/guided-studio-journey.mjs && node scripts/guided-handoff-route-journey.mjs",

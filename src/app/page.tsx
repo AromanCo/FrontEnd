@@ -22,11 +22,20 @@ export default async function Home() {
         <div className="atelier-hero-copy">
           <p className="eyebrow">آتلیهٔ رایحهٔ آرومان</p>
           <h1>رایحه‌ای که<br /><em>شبیه شماست.</em></h1>
-          <p className="atelier-hero-lede">از یک حس شروع کنید. در ۶ گام، نت‌های دلخواهتان را پیدا کنید و ایدهٔ رایحهٔ شخصی‌تان را ببینید.</p>
-          <nav className="atelier-hero-actions" aria-label="مسیرهای شروع آرومان">
-            <Link className="btn btn-primary" href="/studio/guided">شروع کشف با راهنما <span aria-hidden="true">←</span></Link>
-            <Link className="text-link" href="/shop">کشف مجموعه رایحه‌ها</Link>
-            <Link className="text-link" href="/studio/creative">ساخت مفهوم رایحه</Link>
+          <p className="atelier-hero-lede">برای عطر مناسب خودتان، یا مجموعه را مرور کنید یا با چند پرسش کوتاه از استودیوی راهنما شروع کنید.</p>
+          <nav className="atelier-hero-actions home-entry-choices" aria-label="دو راه برای شروع">
+            <Link className="home-entry-choice" href="/shop">
+              <span className="home-entry-index">۰۱ <i>کاتالوگ</i></span>
+              <strong>مرور عطرها</strong>
+              <span>دیدن سه رایحهٔ منتخب و جزئیات آن‌ها</span>
+              <span className="home-entry-action">رفتن به کاتالوگ <i aria-hidden="true">←</i></span>
+            </Link>
+            <Link className="home-entry-choice home-entry-guided" href="/studio/guided">
+              <span className="home-entry-index">۰۲ <i>راهنما</i></span>
+              <strong>پیشنهاد بر پایهٔ سلیقهٔ من</strong>
+              <span>پاسخ به چند پرسش و دیدن یک ایدهٔ شخصی</span>
+              <span className="home-entry-action">شروع کشف <i aria-hidden="true">←</i></span>
+            </Link>
           </nav>
           <div className="hero-feelings" role="group" aria-labelledby="hero-feelings-label">
             <p id="hero-feelings-label">رایحهٔ شما چه حسی داشته باشد؟</p>

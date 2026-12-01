@@ -171,7 +171,10 @@ try {
   const next = () => page.getByRole('button', { name: /ادامه|دیدن پیشنهاد من/ }).click();
   await choose('radio', /آرام و آسوده/); await next();
   await page.getByRole('heading', { name: 'جهان‌های رایحه' }).waitFor();
-  await page.locator(`input[name="familyIds"][value="${families[0].id}"]`).check({ force: true }); await next();
+  const familyCheckbox = page.locator(`input[name="familyIds"][value="${families[0].id}"]`);
+  await familyCheckbox.locator('xpath=..').click();
+  assert.equal(await familyCheckbox.isChecked(), true, 'Clicking a visible family card must select its checkbox');
+  await next();
   await page.getByRole('heading', { name: 'دمای حسی' }).waitFor();
   await choose('radio', /نرم و متعادل/); await next();
   await page.getByRole('heading', { name: 'یک تصویر برای خیال' }).waitFor();
