@@ -67,7 +67,24 @@ export async function checkLayout(page, label) {
     scrollWidth: document.documentElement.scrollWidth,
   }));
   if (layout.dir !== 'rtl' || layout.scrollWidth > layout.viewport) {
-    throw new Error(`${label}: invalid layout ${JSON.stringify(layout)}`);
+    const overflow = await page.evaluate(() => [...document.querySelectorAll('body *')]
+      .map(element => {
+        const rect = element.getBoundingClientRect();
+        return {
+          tag: element.tagName.toLowerCase(),
+          id: element.id,
+          className: typeof element.className === 'string' ? element.className : '',
+          left: Math.round(rect.left * 10) / 10,
+          right: Math.round(rect.right * 10) / 10,
+          width: Math.round(rect.width * 10) / 10,
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+        };
+      })
+      .filter(element => element.right > innerWidth + 1 || element.left < -1 || element.scrollWidth > element.clientWidth + 8)
+      .sort((left, right) => right.right - left.right)
+      .slice(0, 12));
+    throw new Error(`${label}: invalid layout ${JSON.stringify({ ...layout, overflow })}`);
   }
   return layout;
 }
