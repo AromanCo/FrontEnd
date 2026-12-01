@@ -93,7 +93,7 @@ try {
     await page.goto(`${origin}/shop`);
     const previousCard = page.getByText(product.name, { exact: true });
     await previousCard.waitFor();
-    const input = page.getByRole('searchbox', { name: 'جستجوی نام' });
+    const input = page.getByRole('searchbox', { name: 'جستجوی نام عطر' });
     await input.fill('retry-preview');
     await page.getByRole('button', { name: 'اعمال فیلتر' }).click();
     await page.getByText('در حال به‌روزرسانی…', { exact: true }).waitFor();

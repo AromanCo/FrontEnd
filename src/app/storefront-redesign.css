@@ -425,3 +425,8 @@ body { background: var(--paper); color: var(--plum); }
   .blend-advisor-version dl { min-width: 0; }
   .studio-mobile-tabs { top: .25rem; }
 }
+
+@media (max-width: 360px) {
+  body:has(.guided-page) .site-header-inner { gap: .25rem; }
+  body:has(.guided-page) .site-wordmark { font-size: 1rem; letter-spacing: .06em; }
+}
