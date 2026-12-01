@@ -8,28 +8,50 @@ the three reference fragrances (three products and five variants). It does not
 run the general demo seed or enable cart/checkout.
 
 The loader comes from Backend PR #35 at
-`b77af2bd1474484df4ab22845e109c455e53de9e`. The preview requires the local
-Backend setup commit `d2d026ab01da57b7d18a7fcc2e640edb629d481e`, whose parent
-is that PR #35 revision and which adds the explicit taxonomy preparation
-step. The runner verifies both revisions. The following creates clean
-worktrees from the local committed branches (they have not been pushed), then
-fetches and verifies the PR #35 dependency:
+`b77af2bd1474484df4ab22845e109c455e53de9e`. The preview uses Backend
+`d2d026ab01da57b7d18a7fcc2e640edb629d481e`, which adds the explicit taxonomy
+preparation step. While PRs #104 and #35 are open, fetch their review refs from
+GitHub; no unpublished local branch names are needed. This starts from fresh
+clones and creates detached worktrees at the PR heads:
 
 ```bash
-PREVIEW_ROOT="$HOME/Dev/Aroman/.aroman-tests/final-local-structure-clean"
-FRONTEND_REPO="$HOME/Dev/Aroman/FrontEnd"
-BACKEND_REPO="$HOME/Dev/Aroman/Backend"
-git -C "$FRONTEND_REPO" worktree add --detach "$PREVIEW_ROOT/FrontEnd" feat/final-local-structure-function
-git -C "$BACKEND_REPO" worktree add --detach "$PREVIEW_ROOT/Backend" feat/final-local-structure-backend
-git -C "$BACKEND_REPO" fetch --no-tags origin refs/pull/35/head
-test "$(git -C "$BACKEND_REPO" rev-parse FETCH_HEAD)" = b77af2bd1474484df4ab22845e109c455e53de9e
-git -C "$BACKEND_REPO" merge-base --is-ancestor b77af2bd1474484df4ab22845e109c455e53de9e d2d026ab01da57b7d18a7fcc2e640edb629d481e
+PREVIEW_ROOT="$HOME/Dev/Aroman/.aroman-tests/reference-catalog-preview"
+mkdir -p "$PREVIEW_ROOT/repos"
+git clone --no-checkout https://github.com/AromanCo/FrontEnd.git "$PREVIEW_ROOT/repos/FrontEnd"
+git -C "$PREVIEW_ROOT/repos/FrontEnd" fetch --no-tags origin refs/pull/104/head:refs/remotes/origin/pr/104
+git clone --no-checkout https://github.com/AromanCo/Backend.git "$PREVIEW_ROOT/repos/Backend"
+git -C "$PREVIEW_ROOT/repos/Backend" fetch --no-tags origin refs/pull/35/head:refs/remotes/origin/pr/35
+
+FRONTEND_REF=refs/remotes/origin/pr/104
+BACKEND_REF=refs/remotes/origin/pr/35
+test "$(git -C "$PREVIEW_ROOT/repos/Backend" rev-parse "$BACKEND_REF")" = d2d026ab01da57b7d18a7fcc2e640edb629d481e
+git -C "$PREVIEW_ROOT/repos/Backend" merge-base --is-ancestor b77af2bd1474484df4ab22845e109c455e53de9e "$BACKEND_REF"
+git -C "$PREVIEW_ROOT/repos/FrontEnd" worktree add --detach "$PREVIEW_ROOT/FrontEnd" "$FRONTEND_REF"
+git -C "$PREVIEW_ROOT/repos/Backend" worktree add --detach "$PREVIEW_ROOT/Backend" "$BACKEND_REF"
 test "$(git -C "$PREVIEW_ROOT/Backend" rev-parse HEAD)" = d2d026ab01da57b7d18a7fcc2e640edb629d481e
 ```
 
-The Frontend baseline is `origin/develop` plus this local preview commit; it
-does not include Frontend PR #103. Requires Python 3.12. Prepare dependencies
-in the clean worktrees:
+After both PRs merge, stop the preview, then fetch the updated `develop` refs
+and create a second pair of worktrees from those refs:
+
+```bash
+MERGED_ROOT="$PREVIEW_ROOT/merged"
+mkdir -p "$MERGED_ROOT"
+git -C "$PREVIEW_ROOT/repos/FrontEnd" fetch --no-tags origin refs/heads/develop:refs/remotes/origin/develop
+git -C "$PREVIEW_ROOT/repos/Backend" fetch --no-tags origin refs/heads/develop:refs/remotes/origin/develop
+FRONTEND_REF=refs/remotes/origin/develop
+BACKEND_REF=refs/remotes/origin/develop
+git -C "$PREVIEW_ROOT/repos/FrontEnd" worktree add --detach "$MERGED_ROOT/FrontEnd" "$FRONTEND_REF"
+git -C "$PREVIEW_ROOT/repos/Backend" worktree add --detach "$MERGED_ROOT/Backend" "$BACKEND_REF"
+PREVIEW_ROOT="$MERGED_ROOT"
+```
+
+The merged `develop` trees contain the reviewed changes; a squash merge can
+give them new commit IDs. While Backend PR #35 is open, the exact preview
+revision is `d2d026ab01da57b7d18a7fcc2e640edb629d481e`, and the ancestry check
+above verifies its loader dependency. The Frontend preview uses PR #104 and
+does not depend on the earlier design draft PR #103. Requires Python 3.12.
+Prepare dependencies in the worktrees:
 
 ```bash
 (cd "$PREVIEW_ROOT/Backend" && python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]')
