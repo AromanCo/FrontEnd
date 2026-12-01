@@ -31,8 +31,11 @@ git -C "$PREVIEW_ROOT/repos/Backend" worktree add --detach "$PREVIEW_ROOT/Backen
 test "$(git -C "$PREVIEW_ROOT/Backend" rev-parse HEAD)" = d2d026ab01da57b7d18a7fcc2e640edb629d481e
 ```
 
-After both PRs merge, stop the preview, then fetch the updated `develop` refs
-and create a second pair of worktrees from those refs:
+After both PRs merge, stop the preview. In the repositories cloned above,
+fetch `develop` in both repositories. Use the current Frontend `develop` for
+the Frontend worktree, and first verify that the exact Backend preview commit
+is contained in Backend `develop`; then create its worktree at that pinned
+commit:
 
 ```bash
 MERGED_ROOT="$PREVIEW_ROOT/merged"
@@ -40,17 +43,21 @@ mkdir -p "$MERGED_ROOT"
 git -C "$PREVIEW_ROOT/repos/FrontEnd" fetch --no-tags origin refs/heads/develop:refs/remotes/origin/develop
 git -C "$PREVIEW_ROOT/repos/Backend" fetch --no-tags origin refs/heads/develop:refs/remotes/origin/develop
 FRONTEND_REF=refs/remotes/origin/develop
-BACKEND_REF=refs/remotes/origin/develop
 git -C "$PREVIEW_ROOT/repos/FrontEnd" worktree add --detach "$MERGED_ROOT/FrontEnd" "$FRONTEND_REF"
-git -C "$PREVIEW_ROOT/repos/Backend" worktree add --detach "$MERGED_ROOT/Backend" "$BACKEND_REF"
+BACKEND_DEVELOP_REF=refs/remotes/origin/develop
+BACKEND_PREVIEW_SHA=d2d026ab01da57b7d18a7fcc2e640edb629d481e
+git -C "$PREVIEW_ROOT/repos/Backend" merge-base --is-ancestor "$BACKEND_PREVIEW_SHA" "$BACKEND_DEVELOP_REF"
+git -C "$PREVIEW_ROOT/repos/Backend" worktree add --detach "$MERGED_ROOT/Backend" "$BACKEND_PREVIEW_SHA"
+test "$(git -C "$MERGED_ROOT/Backend" rev-parse HEAD)" = "$BACKEND_PREVIEW_SHA"
 PREVIEW_ROOT="$MERGED_ROOT"
 ```
 
-The merged `develop` trees contain the reviewed changes; a squash merge can
-give them new commit IDs. While Backend PR #35 is open, the exact preview
-revision is `d2d026ab01da57b7d18a7fcc2e640edb629d481e`, and the ancestry check
-above verifies its loader dependency. The Frontend preview uses PR #104 and
-does not depend on the earlier design draft PR #103. Requires Python 3.12.
+Backend PR #35 must use a merge method that preserves commit
+`d2d026ab01da57b7d18a7fcc2e640edb629d481e` in `develop` (a merge commit or
+fast-forward); squash or rebase merging changes that commit and will fail the
+ancestry check. While the PRs are open, the Frontend preview uses PR #104 and
+the exact Backend preview revision above; the earlier design draft PR #103 is
+not part of it. Requires Python 3.12.
 Prepare dependencies in the worktrees:
 
 ```bash
