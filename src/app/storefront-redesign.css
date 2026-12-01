@@ -427,6 +427,6 @@ body { background: var(--paper); color: var(--plum); }
 }
 
 @media (max-width: 360px) {
-  body:has(.guided-page) .site-header-inner { gap: .25rem; }
-  body:has(.guided-page) .site-wordmark { font-size: 1rem; letter-spacing: .06em; }
+  .site-header-inner { gap: .25rem; }
+  .site-wordmark { font-size: 1rem; letter-spacing: .06em; }
 }
