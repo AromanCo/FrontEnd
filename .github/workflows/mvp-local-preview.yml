@@ -9,6 +9,7 @@ on:
       - 'scripts/real-stack-api.py'
       - 'src/components/catalog/**'
       - 'src/app/cart/**'
+      - 'src/app/checkout/**'
       - 'src/app/account/**'
       - 'src/app/shop/**'
       - 'src/lib/demo-cart.ts'
@@ -26,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: AromanCo/Backend
-          ref: 02a29f8e13f1513b963e3dd4228ef4e2f36883aa
+          ref: a61be566e04f0a8c06e59486b4370a7a4dafce15
           path: backend-preview
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -62,9 +63,8 @@ jobs:
           trap 'kill -TERM "$preview_pid" 2>/dev/null || true; wait "$preview_pid" || true; cat "$log"' EXIT
           start_preview
           curl --fail --silent --show-error --max-time 20 "$web/shop" -o /dev/null
-          WEB_ORIGIN="$web" API_BASE="$api" OTP_SOCKET="$socket" node --input-type=module <<'JS'
+          WEB_ORIGIN="$web" API_BASE="$api" node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
-          import { createConnection } from 'node:net';
           import { chromium } from 'playwright';
 
           const response = await fetch(`${process.env.API_BASE}/products?limit=20`);
@@ -100,7 +100,7 @@ jobs:
             await page.getByText('جمع سبد ۱٬۲۰۰٬۰۰۰ ریال', { exact: true }).waitFor();
             const summary = page.getByRole('region', { name: 'خلاصهٔ سبد' });
             await checkMobile('320px cart', page.getByRole('combobox', { name: /تعداد/ }),
-              summary.getByRole('button', { name: 'ورود برای ثبت سفارش آزمایشی' }));
+              summary.getByRole('link', { name: 'ادامه به تسویه‌حساب' }));
             await page.getByRole('combobox', { name: /تعداد/ }).selectOption('2');
             await page.getByText('جمع سبد ۲٬۴۰۰٬۰۰۰ ریال', { exact: true }).waitFor();
             await page.reload();
@@ -112,41 +112,34 @@ jobs:
             await page.goto(`/shop/${garden.id}`);
             await page.getByRole('button', { name: 'افزودن به سبد آزمایشی' }).click();
             await page.getByRole('link', { name: 'مشاهدهٔ سبد آزمایشی' }).click();
-            await page.getByRole('button', { name: 'ورود برای ثبت سفارش آزمایشی' }).click();
-            const login = page.getByRole('dialog', { name: 'ورود برای سفارش آزمایشی' });
-            await checkMobile('320px cart sign-in', login.getByRole('button', { name: 'دریافت کد' }));
+            await page.getByRole('link', { name: 'ادامه به تسویه‌حساب' }).click();
+            await page.getByRole('heading', { name: 'تسویه‌حساب آزمایشی' }).waitFor();
+            const checkout = page.getByRole('region', { name: 'مبلغ به ریال' });
+            await checkMobile('320px checkout', checkout.getByRole('button', { name: 'ورود و ثبت سفارش' }));
+            await checkout.getByRole('button', { name: 'ورود و ثبت سفارش' }).click();
+            const login = page.getByRole('dialog', { name: 'ورود برای تسویه‌حساب آزمایشی' });
+            await checkMobile('320px checkout sign-in', login.getByRole('button', { name: 'دریافت کد' }));
             await login.getByLabel('شماره موبایل').fill('09990000001');
             await login.getByRole('button', { name: 'دریافت کد' }).click();
             await login.getByLabel('کد شش رقمی').waitFor();
-            const code = await new Promise((resolve, reject) => {
-              const socket = createConnection(process.env.OTP_SOCKET);
-              let message = '';
-              socket.setEncoding('utf8');
-              socket.on('connect', () => socket.write('+989990000001\n'));
-              socket.on('data', chunk => { message += chunk; });
-              socket.on('error', reject);
-              socket.on('end', () => resolve(JSON.parse(message).code));
-              socket.setTimeout(5_000, () => socket.destroy(new Error('FakeSMS read timed out')));
-            });
-            assert.match(code, /^\d{6}$/);
-            await login.getByLabel('کد شش رقمی').fill(code);
+            await login.getByLabel('کد شش رقمی').fill('827115');
             await login.getByRole('button', { name: 'تأیید و ورود' }).click();
-            await page.getByRole('button', { name: 'ثبت سفارش آزمایشی', exact: true }).click();
-            const receipt = page.getByRole('status', { name: 'رسید سفارش آزمایشی' });
-            await receipt.getByText('سفارش آزمایشی ثبت شد.').waitFor();
-            await receipt.getByText('مبلغ سفارش ۱٬۲۰۰٬۰۰۰ ریال', { exact: true }).waitFor();
-            await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'رسید سفارش آزمایشی');
-            await checkMobile('320px receipt');
-            const orderId = await receipt.locator('bdi').innerText();
+            await login.waitFor({ state: 'detached' });
+            await checkout.getByRole('button', { name: 'ثبت سفارش آزمایشی', exact: true }).click();
+            const orderPanel = page.locator('section[aria-labelledby="checkout-order-heading"]');
+            await orderPanel.getByText('سفارش در انتظار تأیید پرداخت آزمایشی است.', { exact: true }).waitFor();
+            await orderPanel.getByText('جمع کل ۱٬۲۰۰٬۰۰۰ ریال', { exact: true }).waitFor();
+            await checkMobile('320px checkout order', orderPanel.getByRole('button', { name: 'تأیید پرداخت آزمایشی' }));
+            const orderId = await orderPanel.locator('p bdi').first().innerText();
             assert.match(orderId, /^[a-f0-9-]{36}$/i);
-            await page.getByText('سبد آزمایشی خالی است.', { exact: true }).waitFor();
-            await receipt.getByRole('link', { name: 'مشاهدهٔ سفارش‌های آزمایشی' }).click();
+            await orderPanel.getByRole('button', { name: 'تأیید پرداخت آزمایشی' }).click();
+            await orderPanel.getByText('پرداخت آزمایشی تأیید شد.', { exact: true }).waitFor();
+            await orderPanel.getByRole('link', { name: 'رفتن به سفارش‌های حساب' }).click();
             const history = page.getByRole('region', { name: 'سفارش‌های آزمایشی' });
             await history.getByText(orderId, { exact: true }).waitFor();
             await history.getByText('مبلغ سفارش ۱٬۲۰۰٬۰۰۰ ریال', { exact: true }).waitFor();
             await page.reload();
             await history.getByText(orderId, { exact: true }).waitFor();
-            await history.getByRole('button', { name: 'شبیه‌سازی پرداخت' }).click();
             await history.getByText('پرداخت آزمایشی تأیید شد', { exact: true }).waitFor();
             for (const [action, status] of [
               ['شبیه‌سازی آماده‌سازی', 'در حال آماده‌سازی آزمایشی'],
@@ -160,9 +153,17 @@ jobs:
             await page.goto(`/shop/${garden.id}`);
             await page.getByRole('button', { name: 'افزودن به سبد آزمایشی' }).click();
             await page.getByRole('link', { name: 'مشاهدهٔ سبد آزمایشی' }).click();
+            await page.getByRole('link', { name: 'ادامه به تسویه‌حساب' }).click();
+            await page.getByRole('heading', { name: 'تسویه‌حساب آزمایشی' }).waitFor();
             await page.getByRole('button', { name: 'ثبت سفارش آزمایشی', exact: true }).click();
-            await receipt.getByRole('link', { name: 'مشاهدهٔ سفارش‌های آزمایشی' }).click();
-            await history.getByRole('button', { name: 'لغو سفارش آزمایشی' }).click();
+            const cancelledOrderPanel = page.locator('section[aria-labelledby="checkout-order-heading"]');
+            await cancelledOrderPanel.getByText('سفارش در انتظار تأیید پرداخت آزمایشی است.', { exact: true }).waitFor();
+            const cancelledOrderId = await cancelledOrderPanel.locator('p bdi').first().innerText();
+            await page.goto('/account#demo-orders');
+            const historyForCancellation = page.getByRole('region', { name: 'سفارش‌های آزمایشی' });
+            const cancelledOrder = historyForCancellation.locator('li.card').filter({ hasText: cancelledOrderId });
+            await cancelledOrder.getByRole('button', { name: 'لغو سفارش آزمایشی' }).click();
+            await cancelledOrder.getByText('سفارش لغو شد', { exact: true }).waitFor();
             await history.getByText('سفارش لغو شد', { exact: true }).waitFor();
             await page.reload();
             await history.getByText('تحویل آزمایشی ثبت شد', { exact: true }).waitFor();
@@ -213,9 +214,9 @@ jobs:
             await page.getByText('جمع سبد ۲٬۴۰۰٬۰۰۰ ریال', { exact: true }).waitFor();
             assert.equal(await page.getByRole('combobox', { name: /تعداد/ }).inputValue(), '2');
             await checkMobile('390px reordered cart', page.getByRole('combobox', { name: /تعداد/ }),
-              summary.getByRole('button', { name: 'ثبت سفارش آزمایشی' }));
+              summary.getByRole('link', { name: 'ادامه به تسویه‌حساب' }));
             console.log('Demo reorder PASS: merge into the cart and refresh the server quote');
-            console.log('Demo orders PASS: receipt, simulated payment, cancellation and history after reload');
+            console.log('Demo orders PASS: checkout, simulated payment, cancellation and paid history after reload');
           } finally {
             await browser.close();
           }
@@ -228,14 +229,13 @@ jobs:
           test ! -e "$AROMAN_DEMO_CHECKOUT_DIR/.preview.lock"
           cat "$log"
           start_preview
-          python - "$api" "$web" "$socket" <<'PY'
+          python - "$api" "$web" <<'PY'
           import json
-          import socket
           import sys
           from http.cookiejar import CookieJar
           from urllib.request import HTTPCookieProcessor, Request, build_opener
 
-          api, web, socket_path = sys.argv[1:]
+          api, web = sys.argv[1:]
           opener = build_opener(HTTPCookieProcessor(CookieJar()))
 
           def request(path, payload=None):
@@ -248,13 +248,7 @@ jobs:
 
           mobile = "+989990000001"
           request("/auth/challenges", {"mobile": mobile})
-          with socket.socket(socket.AF_UNIX) as client:
-              client.settimeout(5)
-              client.connect(socket_path)
-              client.sendall((mobile + "\n").encode())
-              with client.makefile() as source:
-                  code = json.loads(source.readline())["code"]
-          request("/auth/verify", {"mobile": mobile, "code": code})
+          request("/auth/verify", {"mobile": mobile, "code": "827115"})
           orders = request("/demo-checkout/orders")
           assert [order["status"] for order in orders] == ["cancelled", "delivered"]
           assert all(order["subtotal"] == 1_200_000 for order in orders)
