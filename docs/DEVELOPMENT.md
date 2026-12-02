@@ -97,8 +97,8 @@ AROMAN_TEST_DB_MODE=sqlite npm run test:browser:reference-preview
 
 That targeted journey checks the reference catalog, woody filter, detail
 return preserving the filter, Guided-to-Creative concept save, FakeSMS login,
-account reopen, and persisted Creative edit. It does not exercise cart/orders.
-The separate demo checkout preview still requires Backend PR #34; real SMS and
+account reopen, and persisted Creative edit. It does not exercise cart/orders;
+use the separate full local checkout preview below for that flow. Real SMS and
 payment providers remain release decisions.
 
 ## Interactive MVP preview
@@ -129,17 +129,53 @@ python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(sys.ar
 
 Use the returned code in the login form. FakeSMS is local test tooling.
 
-For the demo cart and orders, check out Backend `02a29f8e13f1513b963e3dd4228ef4e2f36883aa`
-from [Backend PR #34](https://github.com/AromanCo/Backend/pull/34) in a separate
-workspace. Use that checkout and its Python environment with
-`npm run preview:checkout:local` in place of the regular preview command. Add a
-demo variant from its product page to see server-calculated totals. The browser
-keeps the cart in the current tab's session storage. Sign in from the cart
-using FakeSMS and confirm the demo order to see its receipt. Follow the
-receipt's account link to see your orders, newest first. Use the order's
-payment simulation or cancel it while it is awaiting payment. Orders are
-stored in a SQLite file in the preview directory, which the runner removes
-when you stop the full preview. The demo does not collect payment.
+For the full local checkout and demo orders, use Backend
+`379724284ca64b92ba4676ab71620849a7a2d582` in the adjacent `Backend`
+worktree. This exact revision includes the checkout API and the catalog
+preparation needed by the fresh local seed. In the separate Backend worktree,
+check out that revision and install its runtime dependencies; install the
+FrontEnd dependencies in the separate FrontEnd worktree:
+
+```bash
+git -C "$PWD/../Backend" switch --detach 379724284ca64b92ba4676ab71620849a7a2d582
+(cd "$PWD/../Backend" && python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]')
+npm ci
+```
+
+From FrontEnd, start the preview with:
+
+```bash
+AROMAN_TEST_BACKEND_DIR="$PWD/../Backend" \
+AROMAN_TEST_PYTHON="$PWD/../Backend/.venv/bin/python" \
+npm run preview:checkout:local
+```
+
+The runner verifies the Backend SHA, creates a fresh disposable SQLite catalog
+and order store, and binds both services to loopback. It prints the local
+Frontend URL and API URL; open the Frontend URL on this machine. Do not set
+`AROMAN_DEMO_CHECKOUT_DIR` for this disposable run. To sign in, request a code
+for a valid fictional test mobile from the login form and enter `827115`
+manually in the code field. The challenge and verification use the normal OTP
+flow; the API does not return the code. After sign-in, the account should remain
+open after a refresh. Add a fictional demo product to the cart, review the
+server-calculated total in IRR, and continue to checkout. The fixed displayed
+card is test fixture information only; confirm simulated payment with the
+button, and do not enter card data, CVV, or a payment code. The resulting paid
+order appears in account order history after refresh. The three reference
+fragrances are showcase products and have no demo prices. Stop with Ctrl+C to
+remove the disposable data.
+
+Run the focused real-stack checkout journey against a fresh disposable SQLite
+database with:
+
+```bash
+npm run test:browser:demo-checkout
+```
+
+This verifies the manual OTP form contract, account session refresh, same-order
+recovery after simulated order and payment response timeouts, and paid order
+history. It uses the same pinned Backend and loopback-only runner.
+
 Open an order's timeline to see when it was placed, paid in the simulation,
 or cancelled. Older receipts retain their original placement time.
 After simulated payment, use the next action on the order to simulate

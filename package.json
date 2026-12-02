@@ -7,6 +7,7 @@
     "preview:mvp:local": "node scripts/real-stack-runner.mjs mvp-preview",
     "preview:reference:local": "node scripts/reference-catalog-preview.mjs",
     "preview:checkout:local": "node scripts/real-stack-runner.mjs mvp-checkout",
+    "test:browser:demo-checkout": "node scripts/real-stack-runner.mjs mvp-checkout-journey",
     "build": "node scripts/public-showcase-build.mjs",
     "start": "node scripts/public-showcase-start.mjs",
     "lint": "eslint .",
