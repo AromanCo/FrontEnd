@@ -211,8 +211,8 @@ jobs:
             assert.equal(await history.locator('li.card').count(), 2);
             await delivered.getByRole('button', { name: 'افزودن دوباره به سبد' }).click();
             await delivered.getByRole('link', { name: 'مشاهدهٔ سبد آزمایشی' }).click();
-            await page.getByText('جمع سبد ۲٬۴۰۰٬۰۰۰ ریال', { exact: true }).waitFor();
-            assert.equal(await page.getByRole('combobox', { name: /تعداد/ }).inputValue(), '2');
+            await page.getByText('جمع سبد ۳٬۶۰۰٬۰۰۰ ریال', { exact: true }).waitFor();
+            assert.equal(await page.getByRole('combobox', { name: /تعداد/ }).inputValue(), '3');
             await checkMobile('390px reordered cart', page.getByRole('combobox', { name: /تعداد/ }),
               summary.getByRole('link', { name: 'ادامه به تسویه‌حساب' }));
             console.log('Demo reorder PASS: merge into the cart and refresh the server quote');
