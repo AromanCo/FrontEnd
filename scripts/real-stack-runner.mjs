@@ -13,12 +13,13 @@ import { captureTestContainerId, cleanupTestContainer } from './real-stack-conta
 const frontend = resolve(import.meta.dirname, '..');
 const mode = process.argv[2] || 'sqlite';
 const isF5Mvp = mode === 'f5-mvp';
-const isMvpCheckout = mode === 'mvp-checkout';
+const isMvpCheckout = mode === 'mvp-checkout' || mode === 'mvp-checkout-journey';
+const isMvpCheckoutJourney = mode === 'mvp-checkout-journey';
 const demoDataPath = process.env.AROMAN_DEMO_CHECKOUT_DIR;
-assert.ok(!demoDataPath || isMvpCheckout, 'AROMAN_DEMO_CHECKOUT_DIR is only supported by mvp-checkout');
-const isMvpPreview = mode === 'mvp-preview' || isMvpCheckout;
-const usesSqlite = mode === 'sqlite' || isMvpPreview;
-assert.ok(['sqlite', 'postgres', 'transactions', 'f1-account', 'f2-concepts', 'f3-continuity', 'f5-mvp', 'mvp-preview', 'mvp-checkout'].includes(mode) && process.argv.length <= 3, 'Usage: real-stack-runner.mjs [sqlite|postgres|transactions|f1-account|f2-concepts|f3-continuity|f5-mvp|mvp-preview|mvp-checkout]');
+assert.ok(!demoDataPath || mode === 'mvp-checkout', 'AROMAN_DEMO_CHECKOUT_DIR is only supported by the interactive mvp-checkout preview');
+const isMvpPreview = mode === 'mvp-preview' || mode === 'mvp-checkout';
+const usesSqlite = mode === 'sqlite' || isMvpPreview || isMvpCheckoutJourney;
+assert.ok(['sqlite', 'postgres', 'transactions', 'f1-account', 'f2-concepts', 'f3-continuity', 'f5-mvp', 'mvp-preview', 'mvp-checkout', 'mvp-checkout-journey'].includes(mode) && process.argv.length <= 3, 'Usage: real-stack-runner.mjs [sqlite|postgres|transactions|f1-account|f2-concepts|f3-continuity|f5-mvp|mvp-preview|mvp-checkout|mvp-checkout-journey]');
 if (mode === 'f1-account') {
   assert.equal(
     process.env.AROMAN_F1_ACCOUNT_EPHEMERAL_ACK,
@@ -50,7 +51,7 @@ if (isF5Mvp) {
 const backend = resolve(process.env.AROMAN_TEST_BACKEND_DIR || join(frontend, '..', 'Backend'));
 const revision = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: backend, encoding: 'utf8' });
 assert.equal(revision.status, 0, `Backend checkout unavailable: ${revision.stderr}`);
-const demoCheckoutBackendSha = '02a29f8e13f1513b963e3dd4228ef4e2f36883aa';
+const demoCheckoutBackendSha = 'a61be566e04f0a8c06e59486b4370a7a4dafce15';
 const expectedBackend = mode === 'f1-account'
   ? f1AccountBackendSha
   : isF5Mvp || isMvpPreview || ['f2-concepts', 'f3-continuity'].includes(mode) ? f2ConceptBackendSha : backendSha;
@@ -117,13 +118,14 @@ function makeEnv(apiPort, frontendPort, databaseUrl, postgres = null) {
     DEMO_CHECKOUT_ENABLED: String(isMvpCheckout),
     AROMAN_DEMO_CHECKOUT_ENABLED: String(isMvpCheckout),
     AROMAN_TEST_REUSE_DEMO_DB: 'false',
-    ...(isF5Mvp || isMvpPreview || ['f1-account', 'f2-concepts', 'f3-continuity'].includes(mode) ? { AROMAN_RELEASE_SCOPE: 'full' } : {}),
+    ...(isF5Mvp || isMvpPreview || isMvpCheckoutJourney || ['f1-account', 'f2-concepts', 'f3-continuity'].includes(mode) ? { AROMAN_RELEASE_SCOPE: 'full' } : {}),
     ENVIRONMENT: 'test',
     DATABASE_URL: databaseUrl,
     OTP_PEPPER: randomBytes(32).toString('hex'),
     SESSION_PEPPER: randomBytes(32).toString('hex'),
     SMS_PROVIDER: 'fake',
     FAKE_SMS_ENABLED: 'true',
+    DEMO_FIXED_OTP_ENABLED: String(isMvpCheckout),
     COOKIE_SECURE: 'false',
     CORS_ORIGINS: frontendOrigin,
     AROMAN_TEST_OTP_SOCKET: join(temp, 'otp.sock'),
@@ -292,7 +294,8 @@ try {
           else service.child.once('exit', exited);
         }
       });
-    } else if (mode === 'f1-account') await import('./f1-account-journey.mjs');
+    } else if (isMvpCheckoutJourney) await import('./demo-checkout-journey.mjs');
+    else if (mode === 'f1-account') await import('./f1-account-journey.mjs');
     else if (mode === 'f2-concepts') await import('./f2-concept-journey.mjs');
     else if (mode === 'f3-continuity') await import('./f3-continuity-journey.mjs');
     else if (isF5Mvp) await import('./f5-mvp-journey.mjs');

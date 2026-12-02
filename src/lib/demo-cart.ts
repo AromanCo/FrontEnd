@@ -2,6 +2,7 @@ import { ApiError, authenticated, request } from '@/lib/api/client';
 
 const storageKey = 'aroman-demo-cart-v1';
 const variantIdPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const pendingOrderPrefix = `${storageKey}:pending-order:`;
 export const maxCartLines = 6;
 export const maxCartQuantity = 10;
 
@@ -108,6 +109,17 @@ export async function submitDemoOrder(userId: string, items: DemoCartItem[], sub
 export function clearPlacedCart(userId: string) {
   writeDemoCart([]);
   sessionStorage.removeItem(`${storageKey}:order:${userId}`);
+  sessionStorage.removeItem(`${pendingOrderPrefix}${userId}`);
+}
+
+export function savePendingDemoOrder(userId: string, orderId: string) {
+  if (!variantIdPattern.test(orderId)) throw new Error('Invalid demo order ID');
+  sessionStorage.setItem(`${pendingOrderPrefix}${userId}`, orderId);
+}
+
+export function readPendingDemoOrder(userId: string): string | null {
+  const orderId = sessionStorage.getItem(`${pendingOrderPrefix}${userId}`);
+  return orderId && variantIdPattern.test(orderId) ? orderId : null;
 }
 
 export function listDemoOrders(signal: AbortSignal) {

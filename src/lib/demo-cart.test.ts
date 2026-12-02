@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addDemoCartItems, readDemoCart, writeDemoCart } from './demo-cart';
+import {
+  addDemoCartItems, clearPlacedCart, readDemoCart, readPendingDemoOrder,
+  savePendingDemoOrder, writeDemoCart,
+} from './demo-cart';
 
 function item(index: number, quantity = 1) {
   return {
@@ -30,5 +33,20 @@ describe('adding demo cart items', () => {
     writeDemoCart(existing);
     expect(addDemoCartItems([item(1), item(7)])).toBe('lines');
     expect(readDemoCart()).toEqual(existing);
+  });
+
+  it('retains the pending order for recovery and clears it after payment', () => {
+    const orderId = '00000000-0000-4000-8000-000000000099';
+    savePendingDemoOrder('user-1', orderId);
+    expect(readPendingDemoOrder('user-1')).toBe(orderId);
+    expect(readPendingDemoOrder('user-2')).toBeNull();
+    clearPlacedCart('user-1');
+    expect(readDemoCart()).toEqual([]);
+    expect(readPendingDemoOrder('user-1')).toBeNull();
+  });
+
+  it('ignores malformed pending-order IDs', () => {
+    sessionStorage.setItem('aroman-demo-cart-v1:pending-order:user-1', 'not-an-id');
+    expect(readPendingDemoOrder('user-1')).toBeNull();
   });
 });
