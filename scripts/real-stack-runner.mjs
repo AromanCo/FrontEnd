@@ -51,7 +51,7 @@ if (isF5Mvp) {
 const backend = resolve(process.env.AROMAN_TEST_BACKEND_DIR || join(frontend, '..', 'Backend'));
 const revision = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: backend, encoding: 'utf8' });
 assert.equal(revision.status, 0, `Backend checkout unavailable: ${revision.stderr}`);
-const demoCheckoutBackendSha = '379724284ca64b92ba4676ab71620849a7a2d582';
+const demoCheckoutBackendSha = 'a61be566e04f0a8c06e59486b4370a7a4dafce15';
 const expectedBackend = mode === 'f1-account'
   ? f1AccountBackendSha
   : isF5Mvp || isMvpPreview || ['f2-concepts', 'f3-continuity'].includes(mode) ? f2ConceptBackendSha : backendSha;

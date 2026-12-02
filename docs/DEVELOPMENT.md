@@ -130,14 +130,15 @@ python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(sys.ar
 Use the returned code in the login form. FakeSMS is local test tooling.
 
 For the full local checkout and demo orders, use Backend
-`379724284ca64b92ba4676ab71620849a7a2d582` in the adjacent `Backend`
-worktree. This exact revision includes the checkout API and the catalog
-preparation needed by the fresh local seed. In the separate Backend worktree,
+`a61be566e04f0a8c06e59486b4370a7a4dafce15` in the adjacent `Backend`
+worktree. This exact revision contains Backend develop merge `3797242`, the
+checkout API, catalog preparation, and the guarded fixed-code option needed by
+the fresh local seed. In the separate Backend worktree,
 check out that revision and install its runtime dependencies; install the
 FrontEnd dependencies in the separate FrontEnd worktree:
 
 ```bash
-git -C "$PWD/../Backend" switch --detach 379724284ca64b92ba4676ab71620849a7a2d582
+git -C "$PWD/../Backend" switch --detach a61be566e04f0a8c06e59486b4370a7a4dafce15
 (cd "$PWD/../Backend" && python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]')
 npm ci
 ```
