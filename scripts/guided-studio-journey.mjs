@@ -303,14 +303,10 @@ try {
     await screenshot(`result-ready-${width}`);
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole('button', { name: 'ذخیرهٔ مفهوم' }).click();
-  const loginDialog = page.getByRole('dialog', { name: 'ورود برای ذخیرهٔ مفهوم' });
-  await loginDialog.waitFor();
-  assert.equal(await page.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' }).isVisible(), true, 'Anonymous Save must keep the result mounted');
-  assert.equal(responses.some(item => item.url.includes('/fragrance-concepts')), false, 'Anonymous Save must not POST before login');
-  await screenshot('result-save-login-1440');
-  await loginDialog.getByRole('button', { name: 'بستن' }).click();
-  assert.equal(await page.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' }).isVisible(), true, 'Closing login must preserve the result');
+  assert.equal(await page.getByRole('button', { name: /ذخیره/ }).count(), 0, 'Guided result must not offer Save; saving happens in Creative Studio');
+  assert.equal(await page.getByRole('button', { name: 'رفتن به استودیوی خلاق', exact: true }).isVisible(), true, 'Continue in Creative Studio must be the result action');
+  assert.equal(responses.some(item => item.url.includes('/fragrance-concepts')), false, 'Guided result must not call the concepts API');
+  await screenshot('result-continue-1440');
   const restartOpener = page.getByRole('button', { name: 'شروع دوباره' });
   await restartOpener.focus();
   await restartOpener.click();
@@ -361,7 +357,7 @@ try {
   assert.ok(actualTransfer.every(item => apiNotes.some(note => note.id === item.id)), 'Transferred notes must resolve from the actual API catalog');
   await screenshot('creative-imported-guided-1440');
   assert.equal(responses.some(item => item.url.includes('/fragrance-concepts')), false, 'Handoff must not save automatically');
-  console.log('Anonymous Save opened login without POST; same-tab transfer imported API UUIDs, concept name and layers without saving');
+  console.log('Result offered no Save and made no concept call; same-tab transfer imported API UUIDs, concept name and layers without saving');
 
   // The handoff has been consumed; return to a fresh Guided visit for the no-match check below.
   await page.goto(`${origin}/studio/guided`, { waitUntil: 'domcontentloaded' });

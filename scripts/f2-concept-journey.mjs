@@ -131,16 +131,22 @@ try {
   assert.ok(guidedNotes.length >= 1 && guidedNotes.length <= 6);
   assert.ok(guidedNotes.every(note => note.note_id && ['top', 'heart', 'base'].includes(note.layer)));
 
-  await page.getByRole('button', { name: 'ذخیرهٔ مفهوم', exact: true }).click();
-  const loginDialog = page.getByRole('dialog', { name: 'ورود برای ذخیرهٔ مفهوم' });
+  // Round 4.1: the Guided result hands off; the first save is an explicit Creative Studio action.
+  assert.equal(await page.getByRole('button', { name: /ذخیره/ }).count(), 0, 'Guided result must not offer Save');
+  await page.getByRole('button', { name: 'رفتن به استودیوی خلاق', exact: true }).click();
+  await page.waitForURL(`${frontendOrigin}/studio/creative?from=guided`);
+  await page.locator('#studio-panel-0[data-note-status="ready"]').waitFor();
+  assert.equal(conceptCreates.length, 0, 'Handoff must not send a create');
+  const save = page.locator('button.studio-save-top');
+  await save.click();
+  const loginDialog = page.getByRole('dialog', { name: 'ورود برای ذخیره' });
   await loginDialog.waitFor();
   assert.equal(conceptCreates.length, 0, 'Guest Save must not send a create');
   const firstChallengeStartedAt = Date.now();
   await verifyLogin(page, loginDialog, accounts[0]);
   await loginDialog.waitFor({ state: 'detached' });
-  await page.getByText('وارد شدید. برای ذخیرهٔ این پیشنهاد، دوباره دکمهٔ ذخیره را بزنید.', { exact: true }).waitFor();
+  await page.getByText('وارد شدید. برای تکمیل ذخیره، دکمه ذخیره مفهوم را بزنید.', { exact: true }).waitFor();
   assert.equal(conceptCreates.length, 0, 'Login must not silently save');
-  assert.equal((await page.locator('.guided-result-name').textContent())?.trim(), guidedName);
 
   const cookie = (await context.cookies(`${apiBase}/auth/session`)).find(item => item.name === 'aroman_session');
   assert.ok(cookie?.httpOnly && cookie.sameSite === 'Lax' && cookie.path === '/api/v1');
@@ -150,7 +156,7 @@ try {
   assert.equal(aIdentity.mobile_e164, accounts[0].e164);
   const createPromise = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/v1/fragrance-concepts' && response.request().method() === 'POST');
-  await page.getByRole('button', { name: 'ذخیرهٔ مفهوم', exact: true }).click();
+  await save.click();
   const createdResponse = await createPromise;
   assert.equal(createdResponse.status(), 201);
   assert.equal(conceptCreates.length, 1);
@@ -159,13 +165,13 @@ try {
   assert.deepEqual(sortedNotes(posted.notes), sortedNotes(guidedNotes));
   const created = await createdResponse.json();
   assert.ok(created.id);
-  await page.getByRole('button', { name: 'ذخیره شد', exact: true }).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'ذخیره شد', exact: true }).isDisabled(), true);
+  await page.waitForURL(`${frontendOrigin}/studio/creative?concept=${created.id}`);
+  await page.getByText('مفهوم رایحه با موفقیت ذخیره شد.', { exact: true }).waitFor();
 
-  await page.getByRole('link', { name: 'دیدن مفاهیم ذخیره‌شده' }).click();
+  await page.goto(`${frontendOrigin}/account`, { waitUntil: 'domcontentloaded' });
   await page.waitForURL(`${frontendOrigin}/account`);
   await page.getByRole('heading', { name: guidedName, exact: true }).waitFor();
-  await checkLayout(page, 'F2 account A after Guided Save');
+  await checkLayout(page, 'F2 account A after Creative Save');
   const firstList = await context.request.get(`${apiBase}/fragrance-concepts?limit=50&offset=0`);
   assert.equal(firstList.status(), 200);
   assert.deepEqual((await firstList.json()).map(item => item.id), [created.id]);
