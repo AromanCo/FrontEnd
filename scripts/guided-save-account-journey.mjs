@@ -65,11 +65,21 @@ try {
   assert.ok(visibleSelections.every(item => notes.some(note => note.id === item.note_id)), 'Displayed recommendation must use fixture catalog UUIDs');
   assert.ok(visibleSelections.every(item => layerOrder.includes(item.layer)), 'Displayed recommendation must use valid layers');
 
-  await page.getByRole('button', { name: 'ذخیرهٔ مفهوم', exact: true }).click();
-  const loginDialog = page.getByRole('dialog', { name: 'ورود برای ذخیرهٔ مفهوم' });
+  // Round 4.1: the Guided result only hands off. Saving happens explicitly in Creative Studio.
+  const nextStep = page.getByRole('region', { name: 'ترکیب را به سلیقهٔ خودتان بچینید' });
+  assert.deepEqual(await nextStep.getByRole('button').allTextContents(), ['رفتن به استودیوی خلاق', 'مرور پاسخ‌ها', 'شروع دوباره'], 'Continue in Creative Studio must be the Guided result action');
+  assert.equal(await page.getByRole('button', { name: /ذخیره/ }).count(), 0, 'Guided result must not offer Save');
+  assert.equal(fixture.conceptCreates, 0, 'Guided result must not create a concept');
+  await nextStep.getByRole('button', { name: 'رفتن به استودیوی خلاق', exact: true }).click();
+  await page.waitForURL(`${frontendOrigin}/studio/creative?from=guided`);
+  await page.getByText('پیشنهاد استودیوی هدایت‌شده برای ویرایش وارد شد.').waitFor();
+  await page.locator('#studio-panel-0[data-note-status="ready"]').waitFor();
+  assert.equal(fixture.conceptCreates, 0, 'Handoff to Creative Studio must not create a concept');
+
+  await page.locator('.studio-save-top').click();
+  const loginDialog = page.getByRole('dialog', { name: 'ورود برای ذخیره' });
   await loginDialog.waitFor();
-  assert.equal(await page.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' }).isVisible(), true, 'Guided result should remain mounted behind login');
-  assert.equal(fixture.conceptCreates, 0, 'Anonymous Save must not create a concept');
+  assert.equal(fixture.conceptCreates, 0, 'Anonymous Creative Save must not create a concept');
 
   await loginDialog.getByLabel('شماره موبایل').fill(fixtureMobile);
   const challengeResponsePromise = page.waitForResponse(response =>
@@ -87,9 +97,8 @@ try {
   await loginDialog.getByRole('button', { name: 'تأیید و ورود' }).click();
   assert.equal((await verifyResponsePromise).status(), 200, 'Fixture OTP should verify');
   await loginDialog.waitFor({ state: 'detached' });
-  await page.getByText('وارد شدید. برای ذخیرهٔ این پیشنهاد، دوباره دکمهٔ ذخیره را بزنید.', { exact: true }).waitFor();
-  assert.equal(await page.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' }).isVisible(), true, 'Successful login must preserve Guided result');
-  assert.equal(fixture.conceptCreates, 0, 'Login must not automatically save the concept');
+  await page.getByText('وارد شدید. برای تکمیل ذخیره، دکمه ذخیره مفهوم را بزنید.', { exact: true }).waitFor();
+  assert.equal(fixture.conceptCreates, 0, 'Sign-in must not automatically save the concept');
   const browserSessionCookie = (await context.cookies(`${apiOrigin}/api/v1/auth/session`))
     .find(cookie => cookie.name === 'aroman_session');
   const cookieContractMatches = Boolean(browserSessionCookie) && browserSessionCookie.httpOnly &&
@@ -101,17 +110,15 @@ try {
   const saveResponsePromise = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/v1/fragrance-concepts' && response.request().method() === 'POST',
   );
-  await page.getByRole('button', { name: 'ذخیرهٔ مفهوم', exact: true }).click();
+  await page.locator('.studio-save-top').click();
   const saveResponse = await saveResponsePromise;
-  assert.equal(saveResponse.status(), 201, 'Explicit Save retry should create a validated concept');
+  assert.equal(saveResponse.status(), 201, 'Explicit Creative Save should create a validated concept');
   const savedPayload = saveResponse.request().postDataJSON();
   const payloadMatchesGuided = conceptCreateIsValid(savedPayload, visibleName, visibleSelections);
-  assert.equal(payloadMatchesGuided, true, 'Save payload must contain only the visible name and exact note selections');
+  assert.equal(payloadMatchesGuided, true, 'Save payload must contain only the handed-off name and exact note selections');
   assert.equal(fixture.conceptCreates, 1, 'Exactly one concept create should be accepted');
-  await page.getByText('مفهوم رایحهٔ شما ذخیره شد.').waitFor();
-  const savedButton = page.getByRole('button', { name: 'ذخیره شد', exact: true });
-  await savedButton.waitFor();
-  assert.equal(await savedButton.isDisabled(), true, 'Saved result should prevent duplicate Save actions');
+  await page.getByText('مفهوم رایحه با موفقیت ذخیره شد.').waitFor();
+  await page.waitForURL(`${frontendOrigin}/studio/creative?concept=${fixture.savedConcept?.id}`);
   assert.equal(fixture.conceptCreates, 1, 'Saved result must not create duplicates');
 
   const accountListPromise = page.waitForResponse(response =>
@@ -165,10 +172,10 @@ try {
   assert.equal(fixture.challengeRequests, 1, 'The journey should issue one challenge request');
   assert.equal(fixture.verificationRequests, 1, 'The journey should issue one OTP verification request');
   assert.equal(fixture.unexpectedApiCalls.length, 0, 'Every API request must match the isolated fixture contract');
-  assertNoBrowserErrors(browserReport, 'Guided Save/account/reopen browser journey');
+  assertNoBrowserErrors(browserReport, 'Guided-to-Creative Save/account/reopen browser journey');
 
   console.log(
-    `Guided Save/account/reopen PASS (${syntheticFixtureLabel}) — challenge: ${fixture.challengeRequests}, verify: ${fixture.verificationRequests}, concept create: ${fixture.conceptCreates}, concept reads: ${fixture.conceptReads}, unexpected API calls: ${fixture.unexpectedApiCalls.length}.`,
+    `Guided-to-Creative Save/account/reopen PASS (${syntheticFixtureLabel}) — challenge: ${fixture.challengeRequests}, verify: ${fixture.verificationRequests}, concept create: ${fixture.conceptCreates}, concept reads: ${fixture.conceptReads}, unexpected API calls: ${fixture.unexpectedApiCalls.length}.`,
   );
 } finally {
   await browser.close();

@@ -2,7 +2,6 @@ import type { Family } from '@/lib/api/client';
 import type { GuidedAnswersDraft, RecommendationResult } from '@/lib/studio/guided/types';
 import { feelingOptions, guidedFamilyMood } from '@/lib/studio/guided/presentation';
 import { FragranceVessel } from '@/components/studio/FragranceVessel';
-import Link from 'next/link';
 
 const layerLabels = { top: 'آغازین', heart: 'میانی', base: 'پایه' } as const;
 const formatCount = new Intl.NumberFormat('fa-IR');
@@ -15,15 +14,8 @@ export function GuidedResult({
   onReview,
   onRestart,
   onInvalidStep,
-  onSave,
   onContinueCreative,
-  saveBusy,
-  saved,
-  saveMessage,
-  saveError,
-  savedConceptId,
   transferBusy,
-  allowSaving,
 }: {
   result: RecommendationResult;
   answers: GuidedAnswersDraft;
@@ -32,15 +24,8 @@ export function GuidedResult({
   onReview: () => void;
   onRestart: () => void;
   onInvalidStep: (step: number) => void;
-  onSave: () => void;
   onContinueCreative: () => void;
-  saveBusy: boolean;
-  saved: boolean;
-  saveMessage: string;
-  saveError: string;
-  savedConceptId?: string;
   transferBusy: boolean;
-  allowSaving: boolean;
 }) {
   if (result.status === 'invalid') {
     const field = result.issues[0]?.field ?? 'answers';
@@ -111,7 +96,7 @@ export function GuidedResult({
       <section className="guided-result-actions-panel" aria-labelledby="guided-result-next">
         <div>
           <h2 id="guided-result-next">ترکیب را به سلیقهٔ خودتان بچینید</h2>
-          <p id="guided-transfer-description">با همین نام و نت‌ها وارد استودیو شوید و چیدمان لایه‌ها را تغییر دهید.</p>
+          <p id="guided-transfer-description">با همین نام و نت‌ها وارد استودیو شوید و چیدمان لایه‌ها را تغییر دهید. هر وقت آماده بودید، همان‌جا ذخیره کنید.</p>
         </div>
         <div className="guided-result-actions guided-result-actions-grid">
           <button
@@ -123,14 +108,9 @@ export function GuidedResult({
           >
             {transferBusy ? 'در حال انتقال…' : 'رفتن به استودیوی خلاق'}
           </button>
-          {allowSaving && <button type="button" className="guided-button-secondary" onClick={onSave} disabled={saveBusy || saved} aria-describedby="guided-save-description">{saveBusy ? 'در حال ذخیره…' : saved ? 'ذخیره شد' : 'ذخیرهٔ مفهوم'}</button>}
           <button type="button" className="guided-button-secondary" onClick={onReview}>مرور پاسخ‌ها</button>
           <button type="button" className="guided-button-quiet" onClick={onRestart}>شروع دوباره</button>
         </div>
-        {allowSaving && <div id="guided-save-description" aria-live="polite" aria-atomic="true">
-          {saveMessage && <p role="status" className="guided-actions-pending">{saveMessage}{saved && savedConceptId && <> <Link href="/account">دیدن مفاهیم ذخیره‌شده</Link></>}</p>}
-          {saveError && <p role="alert" className="guided-result-notice">{saveError}</p>}
-        </div>}
         {transferBusy && <p role="status" className="guided-actions-pending">پیشنهاد در حال انتقال به استودیوی خلاق است.</p>}
       </section>
 

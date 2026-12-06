@@ -120,25 +120,8 @@ try {
   }
 
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole('button', { name: 'ذخیرهٔ مفهوم' }).click();
-  const login = page.getByRole('dialog', { name: 'ورود برای ذخیرهٔ مفهوم' });
-  await login.waitFor();
-  assert.equal(await login.getAttribute('aria-modal'), 'true', 'Login dialog should be modal');
-  assert.equal(await page.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' }).isVisible(), true, 'Anonymous Save must preserve the result');
-  assert.equal(responses.some(item => item.url.includes('/fragrance-concepts') && item.method === 'POST'), false, 'Anonymous Save must not make a private concept POST');
-  await login.getByRole('button', { name: 'دریافت کد' }).focus();
-  await page.keyboard.press('Tab');
-  assert.equal(await login.getByRole('button', { name: 'بستن' }).evaluate(element => element === document.activeElement), true, 'Login dialog focus must wrap within the dialog');
-  await verifyResponsive('login dialog');
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await login.getByPlaceholder('09123456789').fill('۰۹۱۲۳۴۵۶۷۸۹');
-  const smsResponse = page.waitForResponse(response => response.url().endsWith('/api/v1/auth/challenges'));
-  await login.getByRole('button', { name: 'دریافت کد' }).click();
-  assert.equal((await smsResponse).status(), 503, 'Unconfigured SMS provider should report service unavailable');
-  await login.getByRole('alert').getByText('این سرویس در حال حاضر در دسترس نیست.').waitFor();
-  await screenshot('guided-save-sms-unavailable-1440');
-  await login.getByRole('button', { name: 'بستن' }).click();
-  await page.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' }).waitFor();
+  assert.equal(await page.getByRole('button', { name: /ذخیره/ }).count(), 0, 'Guided result must not offer Save; saving happens in Creative Studio');
+  assert.equal(responses.some(item => item.url.includes('/fragrance-concepts') && item.method !== 'GET'), false, 'Guided result must not write a concept');
 
   await page.getByRole('button', { name: 'رفتن به استودیوی خلاق' }).click();
   await page.waitForURL('**/studio/creative?from=guided');
@@ -155,6 +138,25 @@ try {
   await verifyResponsive('imported Creative Studio');
   await screenshot('creative-guided-import-1440');
   assert.equal(responses.some(item => item.url.includes('/fragrance-concepts') && item.method === 'POST'), false, 'Handoff must not save automatically');
+
+  await page.locator('.studio-save-top').click();
+  const login = page.getByRole('dialog', { name: 'ورود برای ذخیره' });
+  await login.waitFor();
+  assert.equal(await login.getAttribute('aria-modal'), 'true', 'Login dialog should be modal');
+  assert.equal(responses.some(item => item.url.includes('/fragrance-concepts') && item.method === 'POST'), false, 'Anonymous Creative Save must not make a private concept POST');
+  await login.getByRole('button', { name: 'دریافت کد' }).focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await login.getByRole('button', { name: 'بستن' }).evaluate(element => element === document.activeElement), true, 'Login dialog focus must wrap within the dialog');
+  await verifyResponsive('login dialog');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await login.getByPlaceholder('09123456789').fill('۰۹۱۲۳۴۵۶۷۸۹');
+  const smsResponse = page.waitForResponse(response => response.url().endsWith('/api/v1/auth/challenges'));
+  await login.getByRole('button', { name: 'دریافت کد' }).click();
+  assert.equal((await smsResponse).status(), 503, 'Unconfigured SMS provider should report service unavailable');
+  await login.getByRole('alert').getByText('این سرویس در حال حاضر در دسترس نیست.').waitFor();
+  await screenshot('creative-save-sms-unavailable-1440');
+  await login.getByRole('button', { name: 'بستن' }).click();
+  assert.deepEqual(await imported.evaluateAll(items => items.map(item => item.getAttribute('data-selected-note-id'))), resultIds, 'Closing login must keep the imported composition');
 
   await page.goto(`${frontendOrigin}/account`, { waitUntil: 'domcontentloaded' });
   await page.waitForURL('**/account');

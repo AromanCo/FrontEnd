@@ -7,13 +7,13 @@ import { MAX_CONCEPT_NAME_LENGTH } from '@/lib/studio/guided/config';
 import { seedFamilies, seedNotes, uuid } from './guided-fixtures';
 
 const authMock = vi.hoisted(() => ({ authEnabled: true, user: null as { id: string; mobile_e164: string; role: string } | null, loading: false, autoLogin: false }));
-const { families, notes, createConcept, challenge, verify } = vi.hoisted(() => ({ families: vi.fn(), notes: vi.fn(), createConcept: vi.fn(), challenge: vi.fn(), verify: vi.fn() }));
+const { families, notes, createConcept, updateConcept, challenge, verify, push } = vi.hoisted(() => ({ families: vi.fn(), notes: vi.fn(), createConcept: vi.fn(), updateConcept: vi.fn(), challenge: vi.fn(), verify: vi.fn(), push: vi.fn() }));
 vi.mock('@/lib/api/client', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/api/client')>();
-  return { ...actual, auth: { ...actual.auth, challenge, verify }, catalog: { ...actual.catalog, families, notes }, concepts: { ...actual.concepts, create: createConcept } };
+  return { ...actual, auth: { ...actual.auth, challenge, verify }, catalog: { ...actual.catalog, families, notes }, concepts: { ...actual.concepts, create: createConcept, update: updateConcept } };
 });
 vi.mock('@/components/auth/AuthProvider', () => ({ useAuth: () => ({ ...authMock, refresh: vi.fn(async () => { if (authMock.autoLogin) authMock.user = { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' }; }), logout: vi.fn() }) }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <a href={href} {...props}>{children}</a> }));
 
 function renderGuided() { return render(<StudioDraftProvider><GuidedStudio /></StudioDraftProvider>); }
@@ -45,14 +45,6 @@ async function reachStep(step: number) {
   fireEvent.click(screen.getByRole('button', { name: /فعلاً انتخابی ندارم/ }));
   goNext();
   if (step === 5) await screen.findByRole('heading', { name: 'بازبینی و میزان کشف' });
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((accept, fail) => { resolve = accept; reject = fail; });
-  void promise.catch(() => undefined);
-  return { promise, resolve, reject };
 }
 
 async function changeFeelingAndRegenerate(label: RegExp, conceptName?: string) {
@@ -111,170 +103,63 @@ describe('Guided Studio questionnaire and result', () => {
     expect(screen.getByText('این تصویر مفهومی برای کشف سلیقهٔ شماست و دستور ساخت عطر محسوب نمی‌شود.')).toBeInTheDocument();
     expect(families).toHaveBeenCalledWith('', 100, 0);
     expect(notes).toHaveBeenCalledWith({ limit: 100, offset: 0 });
-    expect(screen.getByRole('button', { name: /ذخیرهٔ مفهوم/ })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /ذخیره/ })).toBeNull();
     expect(screen.getByRole('button', { name: /رفتن به استودیوی خلاق/ })).toBeEnabled();
   });
 
-  it('opens existing login for anonymous Save without posting or losing the result', async () => {
-    renderGuided();
-    await reachStep(5);
-    fireEvent.click(screen.getByRole('radio', { name: /کمی آشنا، کمی تازه/ }));
-    goNext();
-    await screen.findByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    expect(screen.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' })).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'ورود برای ذخیرهٔ مفهوم' })).toBeInTheDocument();
+  const resultActions = () => {
+    const panel = screen.getByRole('region', { name: 'ترکیب را به سلیقهٔ خودتان بچینید' });
+    return within(panel).getAllByRole('button').map(button => button.textContent);
+  };
+  const expectNoConceptWrites = () => {
     expect(createConcept).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'بستن' }));
-    expect(screen.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' })).toBeInTheDocument();
-  });
+    expect(updateConcept).not.toHaveBeenCalled();
+  };
 
-  it('requires an explicit Save retry after login succeeds', async () => {
-    authMock.autoLogin = true;
-    createConcept.mockResolvedValue({ id: uuid(903), name: 'رایحهٔ من', notes: [] });
+  it.each([
+    ['a guest', null],
+    ['a signed-in person', { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' }],
+  ] as const)('offers %s Continue in Creative Studio as the result action, with no Save and no concept write', async (_who, user) => {
+    authMock.user = user ? { ...user } : null;
     renderGuided();
     await reachStep(5);
     fireEvent.click(screen.getByRole('radio', { name: /کمی آشنا، کمی تازه/ }));
     goNext();
     await screen.findByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    const dialog = screen.getByRole('dialog', { name: 'ورود برای ذخیرهٔ مفهوم' });
-    fireEvent.change(within(dialog).getByLabelText('شماره موبایل'), { target: { value: '09123456789' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'دریافت کد' }));
-    fireEvent.change(await within(dialog).findByLabelText('کد شش رقمی'), { target: { value: '123456' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'تأیید و ورود' }));
-    await screen.findByText(/وارد شدید\. برای ذخیرهٔ این پیشنهاد، دوباره دکمهٔ ذخیره را بزنید/);
-    expect(createConcept).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    await screen.findByText('مفهوم رایحهٔ شما ذخیره شد.');
-    expect(createConcept).toHaveBeenCalledTimes(1);
+    expect(resultActions()).toEqual(['رفتن به استودیوی خلاق', 'مرور پاسخ‌ها', 'شروع دوباره']);
+    expect(screen.getByRole('button', { name: 'رفتن به استودیوی خلاق' })).toHaveClass('guided-button-primary');
+    expect(screen.queryByRole('button', { name: /ذخیره/ })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'دیدن مفاهیم ذخیره‌شده' })).toBeNull();
+    expectNoConceptWrites();
   });
 
-  it('creates an authenticated concept with the exact API payload and blocks duplicate Save', async () => {
+  it('hands the result to Creative Studio without writing a concept', async () => {
     authMock.user = { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' };
-    const pendingSave = deferred<{ id: string; name: string; notes: never[] }>();
-    createConcept.mockReturnValue(pendingSave.promise);
     renderGuided();
     await reachStep(5);
     fireEvent.click(screen.getByRole('radio', { name: /کمی آشنا، کمی تازه/ }));
     goNext();
     await screen.findByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' });
-    const save = screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' });
-    fireEvent.click(save);
-    fireEvent.click(save);
-    expect(createConcept).toHaveBeenCalledTimes(1);
-    pendingSave.resolve({ id: uuid(902), name: 'رایحهٔ من', notes: [] });
-    await screen.findByText('مفهوم رایحهٔ شما ذخیره شد.');
-    expect(createConcept).toHaveBeenCalledTimes(1);
-    const body = createConcept.mock.calls[0]?.[0];
-    expect(Object.keys(body).sort()).toEqual(['name', 'notes']);
-    expect(body.name).toBe('رایحهٔ من');
-    expect(body.notes).toHaveLength(4);
-    expect(body.notes.every((item: { note_id: string }) => seedNotes.some(note => note.id === item.note_id))).toBe(true);
-    expect(body.notes.map((item: { layer: string; position: number }) => [item.layer, item.position])).toEqual([
-      ['top', 0], ['heart', 0], ['base', 0], ['heart', 1],
-    ]);
-    expect(screen.getByRole('link', { name: 'دیدن مفاهیم ذخیره‌شده' })).toHaveAttribute('href', '/account');
+    fireEvent.click(screen.getByRole('button', { name: 'رفتن به استودیوی خلاق' }));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith('/studio/creative?from=guided');
+    const stored = JSON.parse(sessionStorage.getItem(`aroman-guided-v1:user:${uuid(901)}`) ?? '{}') as { guides?: { done: boolean; step: number }[] };
+    expect(stored.guides?.[0]).toMatchObject({ done: true, step: 6 });
+    expectNoConceptWrites();
   });
 
-  it('keeps a late success attached to Save A and allows changed result B to save separately', async () => {
+  it('keeps the result without writing when the person regenerates it', async () => {
     authMock.user = { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' };
-    const saveA = deferred<{ id: string; name: string; notes: never[] }>();
-    createConcept.mockReturnValueOnce(saveA.promise).mockResolvedValueOnce({ id: uuid(904), name: 'رایحهٔ من', notes: [] });
-    renderGuided();
-    await reachStep(5);
-    fireEvent.click(screen.getByRole('radio', { name: /کمی آشنا، کمی تازه/ })); goNext();
-    await screen.findByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    await waitFor(() => expect(createConcept).toHaveBeenCalledTimes(1));
-    await changeFeelingAndRegenerate(/سرزنده و روشن/, 'روایت تازه');
-    expect(screen.queryByText('مفهوم رایحهٔ شما ذخیره شد.')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' })).toBeEnabled();
-    saveA.resolve({ id: uuid(903), name: 'رایحهٔ من', notes: [] });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' })).toBeEnabled());
-    expect(screen.queryByText('مفهوم رایحهٔ شما ذخیره شد.')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    await screen.findByText('مفهوم رایحهٔ شما ذخیره شد.');
-    expect(createConcept).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not show stale failure from Save A after the user generates result B', async () => {
-    authMock.user = { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' };
-    const saveA = deferred<{ id: string; name: string; notes: never[] }>();
-    createConcept.mockReturnValueOnce(saveA.promise);
-    renderGuided();
-    await reachStep(5);
-    fireEvent.click(screen.getByRole('radio', { name: /کمی آشنا، کمی تازه/ })); goNext();
-    await screen.findByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    await waitFor(() => expect(createConcept).toHaveBeenCalledTimes(1));
-    await changeFeelingAndRegenerate(/سرزنده و روشن/, 'روایت تازه');
-    saveA.reject(new Error('A network failure'));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' })).toBeEnabled());
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' })).toBeInTheDocument();
-  });
-
-  it('keeps late Save completion out of the restarted questionnaire', async () => {
-    authMock.user = { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' };
-    const saveA = deferred<{ id: string; name: string; notes: never[] }>();
-    createConcept.mockReturnValue(saveA.promise);
-    renderGuided();
-    await reachStep(5);
-    fireEvent.click(screen.getByRole('radio', { name: /کمی آشنا، کمی تازه/ })); goNext();
-    await screen.findByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    await waitFor(() => expect(createConcept).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole('button', { name: 'شروع دوباره' }));
-    fireEvent.click(screen.getByRole('button', { name: 'پاک‌کردن و شروع دوباره' }));
-    await screen.findByRole('heading', { name: 'حال‌وهوای شما' });
-    saveA.resolve({ id: uuid(905), name: 'رایحهٔ من', notes: [] });
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'حال‌وهوای شما' })).toBeInTheDocument());
-    expect(screen.queryByText('مفهوم رایحهٔ شما ذخیره شد.')).not.toBeInTheDocument();
-  });
-
-  it('does not attempt state updates when an in-flight Save resolves after unmount', async () => {
-    authMock.user = { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' };
-    const save = deferred<{ id: string; name: string; notes: never[] }>();
-    createConcept.mockReturnValue(save.promise);
-    const view = renderGuided();
-    await reachStep(5);
-    fireEvent.click(screen.getByRole('radio', { name: /کمی آشنا، کمی تازه/ })); goNext();
-    await screen.findByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    await waitFor(() => expect(createConcept).toHaveBeenCalledTimes(1));
-    view.unmount();
-    save.resolve({ id: uuid(907), name: 'رایحهٔ من', notes: [] });
-    await save.promise;
-  });
-
-  it('does not create a duplicate when the identical saved composition is regenerated', async () => {
-    authMock.user = { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' };
-    createConcept.mockResolvedValue({ id: uuid(906), name: 'رایحهٔ من', notes: [] });
-    renderGuided();
-    await reachStep(5);
-    fireEvent.click(screen.getByRole('radio', { name: /کمی آشنا، کمی تازه/ })); goNext();
-    await screen.findByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    await screen.findByText('مفهوم رایحهٔ شما ذخیره شد.');
-    await changeFeelingAndRegenerate(/آرام و آسوده/);
-    expect(screen.getByRole('button', { name: 'ذخیره شد' })).toBeDisabled();
-    expect(screen.getByText('مفهوم رایحهٔ شما ذخیره شد.')).toBeInTheDocument();
-    expect(createConcept).toHaveBeenCalledTimes(1);
-  });
-
-  it('retains the result and offers no success when Save fails', async () => {
-    authMock.user = { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' };
-    createConcept.mockRejectedValue(new Error('offline'));
     renderGuided();
     await reachStep(5);
     fireEvent.click(screen.getByRole('radio', { name: /کمی آشنا، کمی تازه/ }));
     goNext();
     await screen.findByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' });
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('ذخیره انجام نشد');
-    expect(screen.getByRole('heading', { name: 'این تصویرِ رایحهٔ شماست' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'ذخیرهٔ مفهوم' })).toBeEnabled();
+    await changeFeelingAndRegenerate(/سرزنده و روشن/, 'نسخهٔ دوم');
+    expect(screen.getByText('نسخهٔ دوم')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ذخیره/ })).toBeNull();
+    expectNoConceptWrites();
   });
 
   it('loads every family and note page in limit-100 batches', async () => {

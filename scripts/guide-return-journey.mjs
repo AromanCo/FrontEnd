@@ -81,6 +81,14 @@ async function composition(page) {
 const canonical = notes => [...notes].map(({ note_id, layer, position }) => ({ note_id: note_id.toLowerCase(), layer, position })).sort((a, b) => `${a.layer}${a.position}`.localeCompare(`${b.layer}${b.position}`));
 const guideStores = page => page.evaluate(() => Object.fromEntries(Object.keys(sessionStorage).filter(key => key.startsWith('aroman-guided-v1:')).map(key => [key, JSON.parse(sessionStorage.getItem(key))])));
 
+/** The Guided result hands off to Creative Studio and never saves on its own. */
+async function assertResultOnlyHandsOff(page, writes, expectedWrites, where) {
+  const actions = page.getByRole('region', { name: 'ترکیب را به سلیقهٔ خودتان بچینید' }).getByRole('button');
+  assert.deepEqual((await actions.allTextContents()).map(text => text.trim()), ['رفتن به استودیوی خلاق', 'مرور پاسخ‌ها', 'شروع دوباره'], `${where}: Continue in Creative Studio is the action`);
+  assert.equal(await page.getByRole('button', { name: /ذخیره/ }).count(), 0, `${where}: no Save button`);
+  assert.deepEqual(writes, expectedWrites, `${where}: no concept write`);
+}
+
 async function journey(browser, width, height, accountA, accountB) {
   const label = `${width}px`;
   const context = await browser.newContext({ viewport: { width, height } });
@@ -125,6 +133,7 @@ async function journey(browser, width, height, accountA, accountB) {
   await page.reload();
   await heading(page, 'این تصویرِ رایحهٔ شماست');
   assert.deepEqual(await resultNotes(page), suggested, 'refresh rebuilds the same recommendation');
+  await assertResultOnlyHandsOff(page, writes, [], `${label} guest result`);
   console.log(`${label} guide PASS: Home mood, step addresses, refresh, Back and Forward, rebuilt recommendation`);
 
   // 2. Into Creative Studio, sign in, save explicitly, then refresh, reopen and edit the same concept.
@@ -132,6 +141,7 @@ async function journey(browser, width, height, accountA, accountB) {
   await page.waitForURL(`${frontendOrigin}/studio/creative?from=guided`);
   const imported = await composition(page);
   assert.equal(imported.name, `راه ${width}`);
+  assert.deepEqual(writes, [], 'the handoff to Creative Studio saves nothing');
   assert.deepEqual(canonical(imported.notes), canonical(suggested), 'same notes, layers and order');
   const save = page.locator('button.studio-save-top');
   await save.click();
@@ -148,6 +158,8 @@ async function journey(browser, width, height, accountA, accountB) {
   const { id } = await createdResponse.json();
   const savedHref = `${frontendOrigin}/studio/creative?concept=${id}`;
   await page.waitForURL(savedHref);
+  assert.ok(new URL(page.url()).searchParams.get('concept') === id, 'the address carries the new concept ID');
+  assert.deepEqual(writes, [`POST ${conceptPath}`], 'the first explicit save creates exactly one concept');
   await page.getByText('مفهوم رایحه با موفقیت ذخیره شد.', { exact: true }).waitFor();
   await page.reload();
   await page.waitForFunction(name => document.querySelector('#studio-panel-1 input[aria-label="نام مفهوم"]')?.value === name, `راه ${width}`);
@@ -167,7 +179,8 @@ async function journey(browser, width, height, accountA, accountB) {
   await page.waitForFunction(name => document.querySelector('#studio-panel-1 input[aria-label="نام مفهوم"]')?.value === name, `راه ${width}، دوم`);
   const list = await (await context.request.get(`${apiBase}/fragrance-concepts`)).json();
   assert.deepEqual(list.map(item => [item.id, item.name]), [[id, `راه ${width}، دوم`]], 'one concept, updated in place');
-  assert.deepEqual(writes, [`POST ${conceptPath}`, `PUT ${conceptPath}/${id}`]);
+  const savedWrites = [`POST ${conceptPath}`, `PUT ${conceptPath}/${id}`];
+  assert.deepEqual(writes, savedWrites, 'reopening and editing update the same ID');
   await checkLayout(page, `${label} reopened concept`);
   console.log(`${label} save PASS: OTP returns to the same work, one POST, concept address after first save, refresh, reopen and edit hit ${id}`);
 
@@ -188,6 +201,7 @@ async function journey(browser, width, height, accountA, accountB) {
   await pick(page, 'checkbox', /مرکباتی/);
   await loginFromPage(page, accountA);
   await page.getByRole('heading', { name: 'راهنماهای نیمه‌کاره' }).waitFor();
+  assert.deepEqual(writes, savedWrites, 'signing in with a guest guide saves nothing');
   assert.equal(await page.locator('.account-guides li').count(), 2, 'both guides are listed on the Account page');
   await page.goto(`${frontendOrigin}/studio/guided`);
   await heading(page, 'دو راهنمای نیمه‌کاره دارید');
@@ -220,6 +234,7 @@ async function journey(browser, width, height, accountA, accountB) {
   await heading(page, 'حال‌وهوای شما');
   assert.equal(await page.getByRole('radio', { checked: true }).count(), 0, 'signed out: a fresh guest guide');
   await loginFromPage(page, accountB);
+  assert.deepEqual(writes, savedWrites, 'signing in as B saves nothing');
   assert.equal(await page.getByRole('heading', { name: 'راهنماهای نیمه‌کاره' }).count(), 0, 'B has no unfinished guides');
   await page.goto(`${frontendOrigin}/studio/guided`);
   await heading(page, 'حال‌وهوای شما');
@@ -233,6 +248,7 @@ async function journey(browser, width, height, accountA, accountB) {
   await logout(page, context);
   await loginFromPage(page, accountA);
   await page.getByRole('heading', { name: 'راهنماهای نیمه‌کاره' }).waitFor();
+  assert.deepEqual(writes, savedWrites, 'signing A back in saves nothing');
   assert.equal(await page.locator('.account-guides li').count(), 2, 'A gets both guides back');
   await page.goto(`${frontendOrigin}/studio/guided`);
   await heading(page, 'جهان‌های رایحه');
@@ -241,6 +257,28 @@ async function journey(browser, width, height, accountA, accountB) {
   await heading(page, 'دمای حسی');
   assert.equal(await isChosen(page, 'radio', /گرم و دربرگیرنده/), true, 'with every later answer kept');
   console.log(`${label} switching PASS: signed out and B see nothing of A; A gets both guides back`);
+
+  // 5. Signed in, A finishes the open guide: the result only hands off, and nothing is saved until Creative Save.
+  await next(page, 'یک تصویر برای خیال');
+  await pick(page, 'radio', /گوشه‌ای پر از گل/);
+  await next(page, 'نت‌هایی که به دلتان می‌نشینند');
+  await page.getByRole('button', { name: /فعلاً انتخابی ندارم/ }).click();
+  await next(page, 'بازبینی و میزان کشف');
+  await pick(page, 'radio', /کمی آشنا، کمی تازه/);
+  await next(page, 'این تصویرِ رایحهٔ شماست', 'دیدن پیشنهاد من');
+  await atStep(page, 'result');
+  const signedInSuggested = await resultNotes(page);
+  await assertResultOnlyHandsOff(page, writes, savedWrites, `${label} signed-in result`);
+  await page.reload();
+  await heading(page, 'این تصویرِ رایحهٔ شماست');
+  await assertResultOnlyHandsOff(page, writes, savedWrites, `${label} signed-in result after refresh`);
+  await page.getByRole('button', { name: 'رفتن به استودیوی خلاق', exact: true }).click();
+  await page.waitForURL(`${frontendOrigin}/studio/creative?from=guided`);
+  assert.deepEqual(canonical((await composition(page)).notes), canonical(signedInSuggested), 'signed-in handoff carries the same notes');
+  assert.deepEqual(writes, savedWrites, 'the signed-in handoff saves nothing');
+  const signedInList = await (await context.request.get(`${apiBase}/fragrance-concepts`)).json();
+  assert.deepEqual(signedInList.map(item => item.id), [id], 'still only the one saved concept');
+  console.log(`${label} result PASS: guest and signed-in results offer only Continue in Creative Studio; result, refresh, handoff and every sign-in made no concept write`);
 
   assertNoBrowserErrors(report, `${label} guide-return`);
   await context.close();
