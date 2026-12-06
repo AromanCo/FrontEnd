@@ -62,15 +62,30 @@ function resolveSavedConceptSelection(concept: Concept, catalogNotes: readonly N
 }
 
 type CreativeStudioProps = { conceptId?: string; fromGuided?: boolean; fromAdvisor?: boolean };
+type AdoptedConcept = Readonly<{ id: string; userId: string }>;
 
 export function CreativeStudio({ conceptId: requestedConceptId, ...props }: CreativeStudioProps) {
   const { user, authEnabled } = useAuth();
   const conceptId = authEnabled ? requestedConceptId : undefined;
-  const editorKey = conceptId ? JSON.stringify([conceptId, user?.id ?? null]) : 'draft';
-  return <CreativeStudioEditor key={editorKey} conceptId={conceptId} {...props} />;
+  // After its first save the draft editor moves to the concept's own address. It keeps running as that concept
+  // instead of remounting and loading it again, as long as the address and the person stay the same.
+  const [adopted, setAdopted] = useState<AdoptedConcept | null>(null);
+  const [draftGeneration, setDraftGeneration] = useState(0);
+  const [seenConceptId, setSeenConceptId] = useState(conceptId);
+  if (seenConceptId !== conceptId) {
+    setSeenConceptId(conceptId);
+    if (adopted && conceptId?.toLowerCase() !== adopted.id.toLowerCase()) {
+      // The address left the concept this editor saved: the next draft starts clean.
+      setAdopted(null);
+      setDraftGeneration(generation => generation + 1);
+    }
+  }
+  const keepsDraftEditor = Boolean(conceptId && adopted && adopted.id.toLowerCase() === conceptId.toLowerCase() && adopted.userId === user?.id);
+  const editorKey = conceptId && !keepsDraftEditor ? JSON.stringify([conceptId, user?.id ?? null]) : `draft-${draftGeneration}`;
+  return <CreativeStudioEditor key={editorKey} conceptId={conceptId} onFirstSave={setAdopted} {...props} />;
 }
 
-function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = false }: CreativeStudioProps) {
+function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = false, onFirstSave }: CreativeStudioProps & { onFirstSave?: (concept: AdoptedConcept) => void }) {
   const router = useRouter();
   const { user, loading: authLoading, authEnabled } = useAuth();
   const userId = user?.id;
@@ -464,6 +479,10 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
     const savedRouteIntent = routeIntentRef.current;
     const controller = new AbortController();
     const isCurrent = () => !controller.signal.aborted && routeIntentRef.current === savedRouteIntent;
+    if (loadedConceptIdRef.current && loadedConceptIdRef.current.toLowerCase() === conceptId.toLowerCase() && savedIdRef.current.toLowerCase() === conceptId.toLowerCase()) {
+      // This editor has just saved the concept now named by the address; its composition is already that concept.
+      return;
+    }
     if (loadedConceptIdRef.current !== conceptId) {
       loadedConceptIdRef.current = null;
       changeSavedTarget('');
@@ -777,6 +796,13 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
       }
       changeSavedTarget(result.id);
       setSavedComposition({ ownerId: user.id, key: savedCompositionKey(body), confirmed: true });
+      if (!saveContext.saveTargetId && !conceptId) {
+        // First save: refresh, reopening and later edits all use this concept's address and ID.
+        loadedConceptIdRef.current = result.id;
+        setLoadedConceptId(result.id);
+        onFirstSave?.({ id: result.id, userId: user.id });
+        router.replace('/studio/creative?concept=' + encodeURIComponent(result.id), { scroll: false });
+      }
     } catch (cause) {
       if (saveContextIsCurrent()) {
         setError(cause instanceof ApiError ? cause.message : 'ذخیره انجام نشد.');

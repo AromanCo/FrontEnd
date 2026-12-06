@@ -6,6 +6,7 @@ import { ApiError, concepts, type Concept, type User } from '@/lib/api/client';
 import { normalizeSearch } from '@/lib/normalize-search';
 import { Dialog } from '@/components/ui/Dialog';
 import { useAuth } from './AuthProvider';
+import { UnfinishedGuides } from '@/components/studio/guided/UnfinishedGuides';
 
 type Layer = 'top' | 'heart' | 'base';
 type CollectionAction = { kind: 'duplicate'; copy: Concept } | { kind: 'delete' };
@@ -237,6 +238,8 @@ function AuthenticatedAccountContent({ user, demoCheckout }: { user: User; demoC
           )}
         </div>
       )}
+
+      <UnfinishedGuides userId={user.id} />
 
       <section aria-labelledby="account-concepts-heading" className="mt-9 sm:mt-12">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
