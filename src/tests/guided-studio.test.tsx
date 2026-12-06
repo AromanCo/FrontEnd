@@ -13,7 +13,7 @@ vi.mock('@/lib/api/client', async importOriginal => {
   return { ...actual, auth: { ...actual.auth, challenge, verify }, catalog: { ...actual.catalog, families, notes }, concepts: { ...actual.concepts, create: createConcept } };
 });
 vi.mock('@/components/auth/AuthProvider', () => ({ useAuth: () => ({ ...authMock, refresh: vi.fn(async () => { if (authMock.autoLogin) authMock.user = { id: uuid(901), mobile_e164: '+989121234567', role: 'customer' }; }), logout: vi.fn() }) }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <a href={href} {...props}>{children}</a> }));
 
 function renderGuided() { return render(<StudioDraftProvider><GuidedStudio /></StudioDraftProvider>); }
@@ -25,6 +25,8 @@ const goNext = () => fireEvent.click(continueButton());
 async function reachStep(step: number) {
   await screen.findByRole('heading', { name: 'حال‌وهوای شما' });
   selectRadio(/آرام و آسوده/);
+  // The guide opens once this tab's saved guides are read; Continue stays disabled until the catalog arrives.
+  await waitFor(() => expect(continueButton()).toBeEnabled());
   goNext();
   if (step === 1) return;
   await screen.findByRole('heading', { name: 'جهان‌های رایحه' });
@@ -71,6 +73,7 @@ async function changeFeelingAndRegenerate(label: RegExp, conceptName?: string) {
 describe('Guided Studio questionnaire and result', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
     authMock.authEnabled = true;
     authMock.user = null;
     authMock.autoLogin = false;
@@ -285,7 +288,9 @@ describe('Guided Studio questionnaire and result', () => {
     notes.mockResolvedValueOnce(firstNotePage).mockResolvedValueOnce([seedNotes[0]]);
     renderGuided();
     await screen.findByRole('heading', { name: 'حال‌وهوای شما' });
-    selectRadio(/آرام و آسوده/); goNext();
+    selectRadio(/آرام و آسوده/);
+    await waitFor(() => expect(continueButton()).toBeEnabled());
+    goNext();
     await screen.findByRole('heading', { name: 'جهان‌های رایحه' });
     expect(await screen.findByRole('checkbox', { name: /گلی/ })).toBeInTheDocument();
     await waitFor(() => expect(families).toHaveBeenCalledTimes(2));
@@ -333,7 +338,9 @@ describe('Guided Studio questionnaire and result', () => {
   it('rejects a third family and reports the limit accessibly', async () => {
     renderGuided();
     await screen.findByRole('heading', { name: 'حال‌وهوای شما' });
-    selectRadio(/آرام و آسوده/); goNext();
+    selectRadio(/آرام و آسوده/);
+    await waitFor(() => expect(continueButton()).toBeEnabled());
+    goNext();
     await screen.findByRole('heading', { name: 'جهان‌های رایحه' });
     fireEvent.click(screen.getByRole('checkbox', { name: /گلی/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /مرکباتی/ }));
