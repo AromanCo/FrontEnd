@@ -62,7 +62,6 @@ function GuidedChoice({ choice }: { choice: Choice }) {
       <div className="guided-container">
         <section className="guided-step guided-resume-choice" aria-labelledby="guided-choice-heading">
           <div className="guided-step-heading">
-            <p className="guided-step-kicker">استودیوی هدایت‌شده</p>
             <h1 id="guided-choice-heading" ref={heading} tabIndex={-1}>{choice.title}</h1>
             <p>{choice.text}</p>
           </div>
@@ -170,7 +169,7 @@ export function GuidedStudio() {
   if (asked && active && !guideIntent) {
     return <GuidedChoice choice={{
       title: 'دو راهنمای نیمه‌کاره دارید',
-      text: 'پاسخ‌های هر دو حفظ می‌شوند. راهنمایی که الان انتخاب نکنید، در صفحهٔ «حساب من» می‌ماند.',
+      text: 'پاسخ‌های هر دو سر جایشان هستند. راهنمایی که الان انتخاب نکنی، در «حساب من» منتظرت می‌ماند.',
       first: { label: 'ادامهٔ راهنمای حساب', detail: describeGuide(active), act: () => { const next = chooseGuide(store, active.id); commit(next); router.replace(stepHref(active.step), { scroll: false }); } },
       second: { label: 'ادامهٔ راهنمای مهمان', detail: describeGuide(asked), act: () => { const next = chooseGuide(store, asked.id); commit(next); router.replace(stepHref(asked.step), { scroll: false }); } },
     }} />;
@@ -179,7 +178,7 @@ export function GuidedStudio() {
     const label = feelingOptions.find(option => option.value === feelingIntent)?.label ?? '';
     return <GuidedChoice choice={{
       title: 'یک راهنمای نیمه‌کاره دارید',
-      text: 'می‌توانید همان را ادامه دهید یا با حال‌وهوای تازه از نو شروع کنید.',
+      text: 'می‌توانی همان را ادامه بدهی یا با حال‌وهوای تازه از نو شروع کنی.',
       first: { label: 'ادامهٔ همان راهنما', detail: describeGuide(active), act: () => router.replace(stepHref(active.step), { scroll: false }) },
       second: { label: `شروع تازه با «${label}»`, detail: 'پاسخ‌های راهنمای فعلی پاک می‌شوند.', act: () => { commit(startGuide(store, fresh(feelingIntent))); router.replace(stepHref(0), { scroll: false }); } },
     }} />;
@@ -608,15 +607,11 @@ function GuidedEditor({ guide, urlStep, onPersist, onNavigate }: {
     <div className="guided-page" dir="rtl">
       <div className="guided-container">
         <div className="guided-content" inert={confirmRestart}>
-        <header className="guided-masthead">
-          <div><p className="guided-brand-kicker">AROMAN <span aria-hidden="true">/</span> PERSONAL ATELIER</p><p>کشف رایحه، قدم‌به‌قدم</p></div>
-          <span className="guided-masthead-mark" aria-hidden="true">✳</span>
-        </header>
 
         {view === 'questionnaire' ? <>
-          <GuidedProgress step={step} onReview={reviewStep} />
           <div className="guided-question-layout" aria-busy={busyCatalog}>
             <div className="guided-question-main">
+              <GuidedProgress step={step} onReview={reviewStep} />
               {step === 5
                 ? <GuidedReview answers={answers} families={families} notes={notes} conceptName={conceptName} onName={setConceptName} onDiscovery={value => setAnswer('discovery', value)} onEdit={reviewStep} />
                 : <GuidedStep
@@ -635,30 +630,18 @@ function GuidedEditor({ guide, urlStep, onPersist, onNavigate }: {
 
               <nav className="guided-step-navigation" aria-label="حرکت میان مرحله‌ها">
                 {step === 0
-                  ? <Link className="guided-exit-link" href="/studio/creative">بازگشت به استودیوها</Link>
-                  : <button type="button" className="guided-button-secondary" onClick={() => reviewStep(step - 1)}>بازگشت</button>}
+                  ? <Link className="guided-exit-link" href="/">برگشت به خانه</Link>
+                  : <button type="button" className="guided-exit-link" onClick={() => reviewStep(step - 1)}>بازگشت</button>}
                 <div className="guided-next-wrap">
                   {!currentValidation.valid
                     ? <span className="guided-validation-hint" aria-live="polite">{currentValidation.message}</span>
                     : step < guidedStepNames.length - 1 && <span className="guided-next-preview">بعدی، {guidedStepNames[step + 1]}</span>}
                   <button type="button" className="guided-button-primary" onClick={continueStep} disabled={!currentValidation.valid || busyCatalog}>
-                    {step === 5 ? 'دیدن پیشنهاد من' : 'ادامه'} <span aria-hidden="true">←</span>
+                    {step === 5 ? 'دیدن پیشنهاد من' : 'ادامه'}
                   </button>
                 </div>
               </nav>
             </div>
-            <aside className="guided-atmosphere" aria-hidden="true" data-step={step + 1}>
-              <div className="guided-atmosphere-orbit guided-atmosphere-orbit-one" />
-              <div className="guided-atmosphere-orbit guided-atmosphere-orbit-two" />
-              <div className="guided-atmosphere-glow" />
-              <svg viewBox="0 0 300 320" focusable="false">
-                <path d="M46 286C94 218 83 132 152 41M134 170c39-48 76-58 121-51M111 216c-33-26-60-28-83-17M147 140c-12-34-6-59 16-84" />
-                <path d="M89 146c-39 4-56-10-68-29 29-8 53 2 68 29ZM141 146c35-6 52-22 62-44-29 1-50 17-62 44ZM111 221c-30 0-47-14-59-34 28 0 47 13 59 34ZM158 120c-20-27-17-48-2-68 18 22 19 45 2 68Z" />
-                <circle cx="226" cy="91" r="7" /><circle className="guided-atmosphere-ring" cx="226" cy="91" r="24" />
-              </svg>
-              <p>{step === 0 ? 'از یک حس شروع کنیم' : step === 1 ? 'جهان‌هایی از کاتالوگ واقعی' : step === 2 ? 'یک تصویر، نه اندازه‌گیری' : step === 3 ? 'فضایی برای خیال' : step === 4 ? 'نام‌هایی از نت‌های موجود' : 'انتخاب‌هایتان را مرور کنید'}</p>
-              <small>پیشنهادها برداشت‌های مفهومی و سلیقه‌ای‌اند.</small>
-            </aside>
           </div>
         </> : recommendation && <GuidedResult
           result={recommendation} answers={answers} conceptName={validateConceptName(conceptName).value ?? DEFAULT_CONCEPT_NAME}
@@ -669,7 +652,7 @@ function GuidedEditor({ guide, urlStep, onPersist, onNavigate }: {
         />}
 
         {view === 'result' && !recommendation && <p role="alert" className="guided-step-error">پیشنهاد در دسترس نیست؛ پاسخ‌ها را دوباره بررسی کنید.</p>}
-        <footer className="guided-footer-note"><span aria-hidden="true">✧</span> پاسخ‌های این مسیر فقط تا زمانی که در همین صفحه هستید نگه داشته می‌شوند.</footer>
+        <footer className="guided-footer-note">پاسخ‌هایت در همین برگه می‌مانند؛ با تازه‌کردن صفحه یا برگشتن از دست نمی‌روند.</footer>
         </div>
       </div>
 

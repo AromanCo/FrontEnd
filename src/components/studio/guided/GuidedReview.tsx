@@ -52,32 +52,35 @@ export function GuidedReview({
 
   return (
     <section className="guided-step guided-review" aria-labelledby="guided-step-heading">
-      <div className="guided-step-heading">
-        <p className="guided-step-kicker">استودیوی هدایت‌شده <span aria-hidden="true">·</span> مرور مسیر</p>
-        <h1 id="guided-step-heading" tabIndex={-1}>بازبینی و میزان کشف</h1>
-        <p>انتخاب‌هایتان را مرور کنید و بگویید پیشنهاد چقدر آشنا یا تازه باشد.</p>
+      <div className="guided-step-lead">
+        <div className="guided-step-heading">
+          <h1 id="guided-step-heading" tabIndex={-1}>بازبینی و میزان کشف</h1>
+          <p>انتخاب‌هایت را مرور کن و بگو پیشنهاد چقدر آشنا یا تازه باشد.</p>
+        </div>
       </div>
-      <div className="guided-question-row"><span className="guided-question-index" aria-hidden="true">۰۶</span><h2>پیشنهاد چقدر به جهان‌هایی که انتخاب کردید نزدیک بماند؟</h2></div>
+      <div className="guided-step-body">
+      <h2 className="guided-question">پیشنهاد چقدر به خانواده‌هایی که برداشتی نزدیک بماند؟</h2>
 
       <div className="guided-review-card" aria-label="خلاصهٔ انتخاب‌های شما">
-        <div className="guided-review-card-heading"><div><span>مسیر انتخاب شما</span><p>هر بخش را می‌توانید دوباره بازبینی کنید.</p></div><span aria-hidden="true">✧</span></div>
+        <div className="guided-review-card-heading"><span>انتخاب‌های تو</span><p>هر کدام را می‌توانی دوباره باز کنی.</p></div>
         <dl className="guided-review-list">
           {summaryRows.map(row => <div key={`${row.step}-${row.label}`}><dt>{row.label}</dt><dd>{row.value}</dd><button type="button" onClick={() => onEdit(row.step)} aria-label={`ویرایش ${row.label}`}>ویرایش</button></div>)}
         </dl>
       </div>
 
       <fieldset className="guided-choice-grid guided-choice-grid-discovery">
-        <legend className="guided-fieldset-title">چه اندازه‌ای از کشف را دوست دارید؟</legend>
+        <legend className="guided-fieldset-title">چقدر دوست داری چیز تازه کشف کنی؟</legend>
         {discoveryOptions.map(option => <GuidedOptionCard key={option.value} type="radio" name="discovery" value={option.value} checked={answers.discovery === option.value} title={option.label} description={option.description} tone={option.tone} onChange={() => onDiscovery(option.value)} />)}
       </fieldset>
 
       <div className="guided-name-field">
         <label htmlFor="guided-concept-name">برای این تصویر چه نامی دوست دارید؟</label>
         <input id="guided-concept-name" value={conceptName} maxLength={MAX_CONCEPT_NAME_LENGTH} onChange={event => onName(event.currentTarget.value)} aria-describedby="guided-name-help guided-name-error" />
-        <div className="guided-name-meta"><span id="guided-name-help">نام را می‌توانید تغییر دهید؛ در پیشنهاد نت‌ها نقشی ندارد.</span><span>{new Intl.NumberFormat('fa-IR').format([...conceptName.trim()].length)} از {new Intl.NumberFormat('fa-IR').format(MAX_CONCEPT_NAME_LENGTH)}</span></div>
+        <div className="guided-name-meta"><span id="guided-name-help">نام را هر وقت خواستی عوض کن. در انتخاب نت‌ها نقشی ندارد.</span><span>{new Intl.NumberFormat('fa-IR').format([...conceptName.trim()].length)} از {new Intl.NumberFormat('fa-IR').format(MAX_CONCEPT_NAME_LENGTH)}</span></div>
         {nameValidation.issues.map(item => <p id="guided-name-error" className="guided-feedback" role="alert" key={item.code}>{item.message}</p>)}
       </div>
-      <p className="guided-help-copy">نت‌هایی را که خودتان پسندیده‌اید حفظ می‌کنیم؛ میزان کشف فقط روی نت‌های دیگر اثر می‌گذارد و کیفیت یا مناسب‌بودن عطر را پیش‌بینی نمی‌کند.</p>
+      <p className="guided-help-copy">نت‌هایی که خودت پسندیدی می‌مانند. میزان کشف فقط روی بقیهٔ نت‌ها اثر دارد.</p>
+      </div>
     </section>
   );
 }

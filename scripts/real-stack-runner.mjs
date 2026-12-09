@@ -18,9 +18,10 @@ const isMvpCheckoutJourney = mode === 'mvp-checkout-journey';
 const demoDataPath = process.env.AROMAN_DEMO_CHECKOUT_DIR;
 assert.ok(!demoDataPath || mode === 'mvp-checkout', 'AROMAN_DEMO_CHECKOUT_DIR is only supported by the interactive mvp-checkout preview');
 const isMvpPreview = mode === 'mvp-preview' || mode === 'mvp-checkout';
-const isGuideReturn = mode === 'guide-return';
+// The visual-slice journey runs on the same stack as guide-return.
+const isGuideReturn = mode === 'guide-return' || mode === 'visual-slice';
 const usesSqlite = mode === 'sqlite' || isMvpPreview || isMvpCheckoutJourney || isGuideReturn;
-assert.ok(['sqlite', 'postgres', 'transactions', 'f1-account', 'f2-concepts', 'f3-continuity', 'f5-mvp', 'mvp-preview', 'mvp-checkout', 'mvp-checkout-journey', 'guide-return'].includes(mode) && process.argv.length <= 3, 'Usage: real-stack-runner.mjs [sqlite|postgres|transactions|f1-account|f2-concepts|f3-continuity|f5-mvp|mvp-preview|mvp-checkout|mvp-checkout-journey|guide-return]');
+assert.ok(['sqlite', 'postgres', 'transactions', 'f1-account', 'f2-concepts', 'f3-continuity', 'f5-mvp', 'mvp-preview', 'mvp-checkout', 'mvp-checkout-journey', 'guide-return', 'visual-slice'].includes(mode) && process.argv.length <= 3, 'Usage: real-stack-runner.mjs [sqlite|postgres|transactions|f1-account|f2-concepts|f3-continuity|f5-mvp|mvp-preview|mvp-checkout|mvp-checkout-journey|guide-return|visual-slice]');
 if (mode === 'f1-account') {
   assert.equal(
     process.env.AROMAN_F1_ACCOUNT_EPHEMERAL_ACK,
@@ -300,7 +301,7 @@ try {
     else if (mode === 'f2-concepts') await import('./f2-concept-journey.mjs');
     else if (mode === 'f3-continuity') await import('./f3-continuity-journey.mjs');
     else if (isF5Mvp) await import('./f5-mvp-journey.mjs');
-    else if (isGuideReturn) await import('./guide-return-journey.mjs');
+    else if (isGuideReturn) await import(mode === 'visual-slice' ? './visual-slice-journey.mjs' : './guide-return-journey.mjs');
     else await import('./real-stack-journey.mjs');
   }
 } catch (error) {

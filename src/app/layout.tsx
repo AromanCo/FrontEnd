@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import './storefront-redesign.css';
+import './visual-slice.css';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { AuthProvider } from '@/components/auth/AuthProvider';
