@@ -108,6 +108,22 @@ Passing one gate does not imply passing the next. Successful CI does not prove d
 
 ## 8. Proposed development roadmap
 
+### Current delivery order and acceptance — 2026-12-14 (Tehran)
+
+AROMAN releases remain **FROZEN** while local and GitHub baselines are reconciled. The current verified code baseline supports local design work only. Keep the delivery evidence for a runnable demo separate from evidence and a separate owner decision for any production release.
+
+The accepted design direction for the next implementation is Persian RTL, a modern minimalist editorial feel, and Creative Studio as the primary entry. The Guide is another route into the same flow. Preserve conceptual fragrance boundaries and the existing API contract. Review the Round 4.1 reference pack together with the recoverable Home/Guide UI before shaping the first review slice. A workspace search did not locate the named Round 4.1 pack. The available local materials are `~/Dev/Aroman/FrontEnd/design-references/figma-stage2/` and the clean, unpublished candidate at `~/Dev/Aroman/.aroman-tests/visual-slice/FrontEnd` (`7a70c959b9c277188fbfa98bd7563ea6cb9cbc46`); its `preview.txt` records the former 46271 session. Locate the Round 4.1 pack before treating the visual review as accepted.
+
+| Order | Slice | Acceptance outcome |
+| --- | --- | --- |
+| 0 | Reset baseline and local MVP runner | **Local demo baseline passed:** active FrontEnd and Backend development worktrees are based on verified `origin/develop`; the runner uses Backend `e69c286f6758847c08077b12ab621341ebb2a557`. Home, both Studios, and Catalog returned HTTP 200; typecheck, responsive Guided-to-Creative handoff, and a real FakeSMS sign-in → explicit Save → Account journey passed against disposable SQLite. This is not deployment readiness. |
+| 1 — next | One complete Home → Creative Studio → explicitly saved design journey, with the Guide as a route into the same flow | **Visual slice not yet accepted.** The current local Save journey passes, but the design review still needs the Round 4.1 pack, review of the recoverable UI, and mobile and desktop captures for the selected direction. Record the passed journey in its acceptance package. Reuse completed Guide return/save work where it fits. |
+| 2 | Extend the accepted visual direction to Catalog and product detail | **Not started.** Accept after both routes carry the approved visual system and the local browse-to-detail journey passes on mobile and desktop. Product claims and availability remain tied to verified catalog data. |
+| 3 | Cart, demo checkout, and orders | **Not started.** Accept only as an explicitly simulated local flow with demo data and no real payment or fulfillment. Record the passed journey and its limitations. |
+| 4 | Production release review | **On hold.** Requires a separate owner release decision and current target-environment evidence. Local preview, screenshots, merged PRs, and CI do not lift the hold. |
+
+The repository roadmap below is historical planning context. This dated delivery order supersedes its earlier proposed next milestone while the release hold is active.
+
 This sequence is a recommendation, not an approved commitment. Each item needs a scoped milestone and acceptance criteria.
 
 | Order | Proposed milestone | Depends on | Completion evidence |

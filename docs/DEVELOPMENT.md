@@ -1,5 +1,37 @@
 # Local development
 
+## Verified AROMAN reset preview — 2026-12-14
+
+The active development checkout is `~/Dev/Aroman/active/FrontEnd`, based on
+FrontEnd `origin/develop` `e4486c5a3ab040a10baec2e6c1710e3954c8c108`. Its
+Backend development checkout is `~/Dev/Aroman/active/Backend` at
+`4e6ca83fa8f62e27819fc02ba130a4e775e1dd7d`. The interactive MVP preview
+requires the separate Backend pin
+`e69c286f6758847c08077b12ab621341ebb2a557` in
+`~/Dev/Aroman/.aroman-tests/guide-return/Backend`; do not advance that checkout
+to the development ref while using this runner.
+
+Start the preview from any terminal with this command. It binds the app and API
+to loopback, uses a disposable SQLite database and local FakeSMS, prints the
+actual URL and OTP socket, and stays available until Ctrl+C. The currently
+verified instance is at `http://localhost:43093`. Its log is
+`~/Dev/Aroman/active/preview.log`.
+
+```bash
+cd /home/mrq/Dev/Aroman/active/FrontEnd && \
+AROMAN_TEST_BACKEND_DIR=/home/mrq/Dev/Aroman/.aroman-tests/guide-return/Backend \
+AROMAN_TEST_PYTHON=/home/mrq/Dev/Aroman/Backend/.venv/bin/python \
+npm run preview:mvp:local 2>&1 | tee -a /home/mrq/Dev/Aroman/active/preview.log
+```
+
+Verification on this baseline: `npm run typecheck` passed; `npm run
+test:browser:guided` passed at 320, 390, 768, and 1440 pixels. Home, Guided,
+Creative, and Catalog returned HTTP 200; six families and 24 API notes loaded.
+A separate real local browser journey used FakeSMS to sign in, explicitly save
+the Guided recommendation in Creative Studio, and read it back from the account
+using disposable SQLite. This local preview is demo evidence only and does not
+authorize or verify a release.
+
 ## Full local reference-catalog preview
 
 This isolated preview starts from a new, disposable SQLite database. It runs
@@ -10,9 +42,12 @@ run the general demo seed or enable cart/checkout.
 The loader comes from Backend PR #35 at
 `b77af2bd1474484df4ab22845e109c455e53de9e`. The preview uses Backend
 `d2d026ab01da57b7d18a7fcc2e640edb629d481e`, which adds the explicit taxonomy
-preparation step. While PRs #104 and #35 are open, fetch their review refs from
-GitHub; no unpublished local branch names are needed. This starts from fresh
-clones and creates detached worktrees at the PR heads:
+preparation step. FrontEnd PR #104 and Backend PR #35 have since merged to
+`develop` (FrontEnd `90cf7bd62104479a9ac978a17aafc7e6aa5af2a8`; Backend
+`d2d026ab01da57b7d18a7fcc2e640edb629d481e`). The commands below preserve the
+original review-pin setup for reproducibility; the reset preview above is the
+current primary local launch path. This starts from fresh clones and creates
+detached worktrees at the recorded PR heads:
 
 ```bash
 PREVIEW_ROOT="$HOME/Dev/Aroman/.aroman-tests/reference-catalog-preview"
@@ -52,12 +87,11 @@ test "$(git -C "$MERGED_ROOT/Backend" rev-parse HEAD)" = "$BACKEND_PREVIEW_SHA"
 PREVIEW_ROOT="$MERGED_ROOT"
 ```
 
-Backend PR #35 must use a merge method that preserves commit
-`d2d026ab01da57b7d18a7fcc2e640edb629d481e` in `develop` (a merge commit or
-fast-forward); squash or rebase merging changes that commit and will fail the
-ancestry check. While the PRs are open, the Frontend preview uses PR #104 and
-the exact Backend preview revision above; the earlier design draft PR #103 is
-not part of it. Requires Python 3.12.
+The original review setup checked that Backend PR #35's exact commit was
+preserved in `develop`; that check passed when PR #35 merged. The original
+review preview used FrontEnd PR #104 and the exact Backend preview revision
+above; the earlier design draft PR #103 was not part of it. Requires Python
+3.12.
 Prepare dependencies in the worktrees:
 
 ```bash
