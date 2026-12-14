@@ -5,12 +5,13 @@ import type { SelectedNote } from '@/lib/studio/composition';
 import { layerLabels, layers } from '@/lib/studio/composition';
 
 export function CompositionWorkspace({
-  selected, name, active, advisor, onName, onLayer, onRemove, onReorder, onBrowse, onPreview,
+  selected, name, active, advisor, onName, onLayer, onRemove, onReorder, onBrowse, onPreview, onAddToLayer, onSave, saveLabel, allowSaving,
 }: {
   selected: SelectedNote[]; name: string; active: boolean; onName: (value: string) => void;
   advisor?: ReactNode;
   onBrowse: () => void;
   onPreview: () => void;
+  onAddToLayer: (layer: Layer) => void; onSave: () => void; saveLabel: string; allowSaving: boolean;
   onLayer: (id: string, layer: Layer) => void; onRemove: (id: string) => void; onReorder: (id: string, direction: -1 | 1) => void;
 }) {
   return (
@@ -31,6 +32,7 @@ export function CompositionWorkspace({
               <div><h3 id={`layer-${layer}-heading`}>{layerLabels[layer]}</h3><p>{layer === 'top' ? 'نخستین برخورد' : layer === 'heart' ? 'قلب روایت' : 'ردّ پای آرام'}</p></div>
               <span className="composition-layer-count">{notes.length}</span>
             </div>
+            <button type="button" className="composition-layer-add" onClick={() => onAddToLayer(layer)} aria-label={`افزودن نت به لایهٔ ${layerLabels[layer]}`}>افزودن نت <span aria-hidden="true">＋</span></button>
             {notes.length ? <ol className="composition-note-list">
               {notes.map((item, noteIndex) => <li className="composition-note" data-selected-note-id={item.note.id} key={item.note.id}>
                 <span className="composition-note-mark" aria-hidden="true" />
@@ -56,6 +58,7 @@ export function CompositionWorkspace({
         ) : (
           <button type="button" className="guided-button-primary" onClick={onBrowse}>انتخاب اولین نت <span aria-hidden="true">←</span></button>
         )}
+        {allowSaving && <button type="button" className="studio-composition-save" onClick={onSave}>{saveLabel}</button>}
       </div>
       {advisor}
     </section>

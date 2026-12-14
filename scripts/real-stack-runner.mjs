@@ -281,7 +281,14 @@ try {
     const api = start(python, [join(frontend, 'scripts', 'real-stack-api.py')], backend);
     await ready(`http://127.0.0.1:${apiPort}/health/ready`, api);
     const next = start(join(frontend, 'node_modules', '.bin', 'next'), ['dev', '--hostname', '127.0.0.1', '--port', String(frontendPort)], frontend);
-    await ready(`http://127.0.0.1:${frontendPort}/studio/guided`, next);
+    next.child.once('exit', (code, signal) => {
+      if (code !== 0 || signal !== null) {
+        console.error(`Next.js preview process exited unexpectedly (code=${code}, signal=${signal}):\n${next.diagnostics()}`);
+      }
+    });
+    // Probe the same loopback origin Chromium will use. This catches host-resolution
+    // or listener mismatches before the browser journey starts.
+    await ready(`${env.FRONTEND_ORIGIN}/studio/guided`, next);
     Object.assign(process.env, env);
     if (isMvpPreview) {
       console.log(`AROMAN MVP: ${env.FRONTEND_ORIGIN}`);

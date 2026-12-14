@@ -52,6 +52,7 @@
     "test:browser:guided-save": "node scripts/guided-save-account-journey.mjs",
     "test:browser:guided-creative-save": "node scripts/guided-creative-save-journey.mjs",
     "test:browser:guide-return": "node scripts/real-stack-runner.mjs guide-return",
+    "test:browser:home-to-saved-design": "node scripts/home-to-saved-design-journey.mjs",
     "test:browser:visual-slice": "node scripts/real-stack-runner.mjs visual-slice",
     "test:browser:save-retry": "node scripts/guided-creative-save-journey.mjs --fail-first-save",
     "test:browser:save-session-expiry": "node scripts/guided-creative-save-journey.mjs --expire-first-save",

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ApiError, catalog, concepts, type Concept, type Family, type Note } from '@/lib/api/client';
+import { ApiError, catalog, concepts, type Concept, type Family, type Layer, type Note } from '@/lib/api/client';
 import { addNote, layers, moveNote, payload, reorder, type SelectedNote } from '@/lib/studio/composition';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { LoginForm } from '@/components/auth/LoginForm';
@@ -99,7 +99,8 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(1);
+  const [targetLayer, setTargetLayer] = useState<Layer>('top');
   const [advisorOpen, setAdvisorOpen] = useState(false);
   const [advisorFocusRequest, setAdvisorFocusRequest] = useState(0);
   useEffect(() => {
@@ -738,7 +739,7 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
       setTab(1);
       return;
     }
-    changeSelected(current => addNote(current, note));
+    changeSelected(current => addNote(current, note, targetLayer));
     setNotice('');
   };
 
@@ -887,7 +888,7 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
     router.replace('/studio/creative');
   };
 
-  return <div className="studio-page">
+  return <div className="studio-page studio-visual">
     <header className="studio-intro">
       <div className="container studio-intro-inner">
         <div>
@@ -944,10 +945,10 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
       {error && <div role="alert" className="studio-global-error"><p>{error}</p>{conceptId && savedConceptLoadFailed && <div className="flex flex-wrap gap-3"><button type="button" className="guided-button-secondary" onClick={retrySavedConceptLoad} disabled={busy}>تلاش دوباره برای بارگذاری مفهوم</button><Link className="guided-button-secondary" href="/account">بازگشت به مفاهیم من</Link></div>}</div>}
 
       <div className="studio-grid" inert={editorLocked || busy} aria-busy={Boolean(editorLocked || busy || guidedImportState === 'loading')}>
-        <NoteLibrary notes={notes} families={families} selectedIds={selectedIds} count={selected.length} query={query} familyId={family} loading={loading} noteError={noteError} familyError={familyError} hasMore={hasMore} active={tab === 0}
+        <NoteLibrary notes={notes} families={families} selectedIds={selectedIds} count={selected.length} query={query} familyId={family} loading={loading} noteError={noteError} familyError={familyError} hasMore={hasMore} active={tab === 0} targetLayer={targetLayer}
           onQuery={value => updateNoteFilters(value.slice(0, 100), family)} onFamily={value => updateNoteFilters(query, value)}
-          onClearFilters={() => updateNoteFilters('', '')} onSelect={select} onRetry={() => void loadNotes(failedOffset)} onRetryFamilies={loadFamilies} onMore={() => void loadNotes(offset)} onContinue={() => openPanel(1)} />
-        <CompositionWorkspace selected={selected} name={name} active={tab === 1} onName={changeName} onBrowse={() => openPanel(0)} onPreview={() => openPanel(2)}
+          onClearFilters={() => updateNoteFilters('', '')} onSelect={select} onRetry={() => void loadNotes(failedOffset)} onRetryFamilies={loadFamilies} onMore={() => void loadNotes(offset)} onContinue={() => openPanel(1)} onBackToComposition={() => openPanel(1)} />
+        <CompositionWorkspace selected={selected} name={name} active={tab === 1} onName={changeName} onBrowse={() => openPanel(0)} onPreview={() => openPanel(2)} onAddToLayer={layer => { setTargetLayer(layer); openPanel(0); }} onSave={() => void save()} saveLabel={savedId ? 'ذخیرهٔ تغییرات' : 'ذخیرهٔ طرح'} allowSaving={authEnabled}
           onLayer={(id, layer) => changeSelected(current => moveNote(current, id, layer))}
           onRemove={id => { if (!savingRef.current) { changeSelected(current => current.filter(item => item.note.id !== id)); setNotice(''); } }}
           onReorder={(id, direction) => changeSelected(current => reorder(current, id, direction))}
