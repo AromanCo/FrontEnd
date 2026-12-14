@@ -2,6 +2,21 @@
 
 ## Current handoff — 2026-12-14 (Tehran)
 
+**Release decision:** AROMAN releases remain **FROZEN**. This implementation is local preview evidence only. The reset inventory found no production deployment workflow or GitHub deployment record; external hosting, DNS, and provider consoles were not connected or independently verified. Keep CI, loopback previews, and already serving services available. A production release requires a separate owner decision.
+
+| Review target | Path | Branch / revision |
+| --- | --- | --- |
+| FrontEnd implementation and docs | `active/worktrees/home-to-saved-design/FrontEnd` | `feat/home-to-saved-design` / implementation `e15cf77c2af808d37727f282852106e471d3a973`; reset documentation base `3a59b5af1962cf4ade47769e8f896a5857092b01` |
+| MVP preview Backend | `.aroman-tests/guide-return/Backend` | `e69c286f6758847c08077b12ab621341ebb2a557` |
+
+**Local acceptance:** The verified runtime used FrontEnd implementation `e15cf77c2af808d37727f282852106e471d3a973`, Backend development `4e6ca83fa8f62e27819fc02ba130a4e775e1dd7d`, and the separate MVP pin above with disposable SQLite and FakeSMS. Home → Creative → name and add a real catalog note → sign in without losing the work → explicit Save → open the same concept from Account passed at 390px and 1440px. Exactly one create request was sent; the address became `/studio/creative?concept=<id>`. The Guided-to-Creative flow retained the selected note IDs, layers, and ordering. The `guide-return` suite passed at 390px and 1440px; the `visual-slice` suite passed Home → step 3 → Home → resume, Back, refresh, recommendation, handoff, and the two-guide chooser at both widths. Typecheck and lint passed. The production-only npm audit reported zero vulnerabilities.
+
+Home and populated Creative captures were reviewed at 390×844 and 1440×900; a full mobile Account capture shows the saved design and reopen action. The layer picker remains reachable with 44px touch targets, desktop shows the note library beside composition, and the journey reported no horizontal overflow or browser errors. The review preview is `http://localhost:40587`; exact screenshot paths and log are in the workstation-only `active/HOME_TO_SAVED_DESIGN.local.md` report. The named Round 4.1 ZIP and the `01-home-first-visit` / `06-home-resume-guide` / Studio comparison files were not present in the searched workspace. The implementation used the available `FrontEnd/design-references/figma-stage2/` captures, the recovered Home/Guide worktree, and its licensed image source ledger. No uncleared prototype photos were committed.
+
+**Review status:** **READY FOR CHECKOUT.** Review Home → «شروع ساخت رایحه» → add a note to «آغازین» → enter a name → Save → sign in → press Save again → «طرح‌های من» → reopen the same design. The Guide entry and resume route also passed. The visual direction awaits owner review; the next slice is Catalog and product detail. No release approval is implied.
+
+## Historical reset handoff — 2026-12-14 (Tehran)
+
 **Release decision:** AROMAN releases are **FROZEN** while local and GitHub baselines are reconciled. This owner decision keeps CI, loopback previews, and already serving services available. No production deployment workflow or GitHub deployment record was found in the inspected repositories, so there was no confirmed production workflow to pause. GitHub Actions remains enabled for all four repositories; the confirmed active workflows are CI, local preview, private candidate and review-image checks, and offline image delivery. They are validation or preview workflows. GitHub environments and deployments were empty. No in-progress GitHub runs or AROMAN containers were observed. Apache's default site remains on `*:80`; no AROMAN vhost was listed. The loopback Docker listener on `18012` belongs to the unrelated AL-LMS local service. Both were left unchanged. External hosting, DNS, and provider consoles were not connected or independently verified; the hold is recorded but not proven as an external platform lock. Resume production release only after a separate owner decision and review of those controls.
 
 | Repository | Active path | Active branch / SHA | Preserved primary checkout |

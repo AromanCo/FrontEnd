@@ -1,6 +1,25 @@
 # Local development
 
-## Verified AROMAN reset preview — 2026-12-14
+## Current Home-to-saved-design review preview — 2026-12-14
+
+The review checkout is `~/Dev/Aroman/active/worktrees/home-to-saved-design/FrontEnd`, branch `feat/home-to-saved-design`, implementation revision `e15cf77c2af808d37727f282852106e471d3a973`. The MVP runner must use Backend `e69c286f6758847c08077b12ab621341ebb2a557` from `~/Dev/Aroman/.aroman-tests/guide-return/Backend` and the installed interpreter at `~/Dev/Aroman/Backend/.venv/bin/python`. Keep that preview pin separate from the Backend development checkout.
+
+Start the disposable local preview with:
+
+```bash
+AROMAN_ROOT="$HOME/Dev/Aroman"
+AROMAN_FRONTEND="$AROMAN_ROOT/active/worktrees/home-to-saved-design/FrontEnd"
+cd "$AROMAN_FRONTEND"
+AROMAN_TEST_BACKEND_DIR="$AROMAN_ROOT/.aroman-tests/guide-return/Backend" \
+AROMAN_TEST_PYTHON="$AROMAN_ROOT/Backend/.venv/bin/python" \
+npm run preview:mvp:local
+```
+
+Open the loopback URL printed by the runner. It starts FastAPI and Next.js with disposable SQLite and private local FakeSMS. The currently verified instance is `http://localhost:40587`; it stays available until Ctrl+C. Start command with the workstation log path, OTP socket handling, and screenshot evidence are in `active/HOME_TO_SAVED_DESIGN.local.md` outside this shared checkout.
+
+The focused direct journey can run against that live preview by setting `FRONTEND_ORIGIN`, `AROMAN_BROWSER_API_BASE_URL`, `AROMAN_TEST_OTP_SOCKET`, `AROMAN_TEST_DB_MODE=sqlite`, and `AROMAN_CAPTURE_DIR`, then running `npm run test:browser:home-to-saved-design`. `npm run test:browser:guide-return` and `npm run test:browser:visual-slice` start their own disposable runner instances with the same Backend pin and Python. On the recorded implementation revision, direct Home→save→Account reopen passed at 390px and 1440px with one create request; both Guided browser suites passed at 390px and 1440px. `npm run typecheck`, `npm run lint`, and `npm audit --omit=dev --audit-level=critical` passed. This is local demo evidence and does not lift the release hold.
+
+## Previous verified AROMAN reset preview — 2026-12-14
 
 The active development checkout is `~/Dev/Aroman/active/FrontEnd`, based on
 FrontEnd `origin/develop` `e4486c5a3ab040a10baec2e6c1710e3954c8c108`. Its
@@ -46,7 +65,8 @@ preparation step. FrontEnd PR #104 and Backend PR #35 have since merged to
 `develop` (FrontEnd `90cf7bd62104479a9ac978a17aafc7e6aa5af2a8`; Backend
 `d2d026ab01da57b7d18a7fcc2e640edb629d481e`). The commands below preserve the
 original review-pin setup for reproducibility; the reset preview above is the
-current primary local launch path. This starts from fresh clones and creates
+reset-baseline launch path at that time; the Home-to-saved-design preview above
+is the current review launch path. This starts from fresh clones and creates
 detached worktrees at the recorded PR heads:
 
 ```bash
