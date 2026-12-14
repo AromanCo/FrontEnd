@@ -2,22 +2,21 @@
 
 ## Current Home-to-saved-design review preview — 2026-12-14
 
-The review checkout is `~/Dev/Aroman/active/worktrees/home-to-saved-design/FrontEnd`, branch `feat/home-to-saved-design`, implementation revision `e15cf77c2af808d37727f282852106e471d3a973`. The MVP runner must use Backend `e69c286f6758847c08077b12ab621341ebb2a557` from `~/Dev/Aroman/.aroman-tests/guide-return/Backend` and the installed interpreter at `~/Dev/Aroman/Backend/.venv/bin/python`. Keep that preview pin separate from the Backend development checkout.
+The review checkout is `~/Dev/Aroman/FrontEnd`, branch `feat/home-to-saved-design`, implementation revision `e15cf77c2af808d37727f282852106e471d3a973` (handoff commit `bb0cc5531e28d85e09fe8f3ee3dc5e585a3c4ac7`). The sole local MVP preview uses Backend `e69c286f6758847c08077b12ab621341ebb2a557` in `~/Dev/Aroman/Backend` and its installed interpreter at `~/Dev/Aroman/Backend/.venv/bin/python`. The Backend `develop` and reset-documentation refs remain available locally.
 
 Start the disposable local preview with:
 
 ```bash
 AROMAN_ROOT="$HOME/Dev/Aroman"
-AROMAN_FRONTEND="$AROMAN_ROOT/active/worktrees/home-to-saved-design/FrontEnd"
-cd "$AROMAN_FRONTEND"
-AROMAN_TEST_BACKEND_DIR="$AROMAN_ROOT/.aroman-tests/guide-return/Backend" \
+cd "$AROMAN_ROOT/FrontEnd"
+AROMAN_TEST_BACKEND_DIR="$AROMAN_ROOT/Backend" \
 AROMAN_TEST_PYTHON="$AROMAN_ROOT/Backend/.venv/bin/python" \
-npm run preview:mvp:local
+npm run preview:mvp:local 2>&1 | tee -a "$HOME/Dev/Aroman-archive/2026-12-14/preview.log"
 ```
 
-Open the loopback URL printed by the runner. It starts FastAPI and Next.js with disposable SQLite and private local FakeSMS. The currently verified instance is `http://localhost:40587`; it stays available until Ctrl+C. Start command with the workstation log path, OTP socket handling, and screenshot evidence are in `active/HOME_TO_SAVED_DESIGN.local.md` outside this shared checkout.
+The current consolidated preview is `http://localhost:46083`. It starts FastAPI and Next.js with disposable SQLite and private local FakeSMS, and stays available until Ctrl+C. On later starts, open the loopback URL printed by the runner. The run log and archived workstation evidence are under `/home/mrq/Dev/Aroman-archive/2026-12-14/`.
 
-The focused direct journey can run against that live preview by setting `FRONTEND_ORIGIN`, `AROMAN_BROWSER_API_BASE_URL`, `AROMAN_TEST_OTP_SOCKET`, `AROMAN_TEST_DB_MODE=sqlite`, and `AROMAN_CAPTURE_DIR`, then running `npm run test:browser:home-to-saved-design`. `npm run test:browser:guide-return` and `npm run test:browser:visual-slice` start their own disposable runner instances with the same Backend pin and Python. On the recorded implementation revision, direct Home→save→Account reopen passed at 390px and 1440px with one create request; both Guided browser suites passed at 390px and 1440px. `npm run typecheck`, `npm run lint`, and `npm audit --omit=dev --audit-level=critical` passed. This is local demo evidence and does not lift the release hold.
+The focused direct journey can run against that live preview by setting `FRONTEND_ORIGIN`, `AROMAN_BROWSER_API_BASE_URL`, `AROMAN_TEST_OTP_SOCKET`, `AROMAN_TEST_DB_MODE=sqlite`, and `AROMAN_CAPTURE_DIR`, then running `npm run test:browser:home-to-saved-design`. `npm run test:browser:guide-return` and `npm run test:browser:visual-slice` start their own disposable runner instances with the same Backend pin and Python. On the recorded implementation revision, direct Home→save→Account reopen passed at 390px and 1440px with one create request; both Guided browser suites passed at 390px and 1440px. The test preview is now consolidated onto these primary checkout paths. `npm run typecheck`, `npm run lint`, and `npm audit --omit=dev --audit-level=critical` passed. This is local demo evidence and does not lift the release hold.
 
 ## Previous verified AROMAN reset preview — 2026-12-14
 
