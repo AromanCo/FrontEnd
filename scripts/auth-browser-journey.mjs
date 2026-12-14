@@ -199,7 +199,7 @@ try {
   assert.equal(verifyResponse.status(), 200, 'Valid fixture OTP should authenticate');
   assert.equal(verifyRequests, 1, 'Verification should be submitted once');
   await page.waitForURL(`${frontendOrigin}/account`);
-  await page.getByRole('heading', { name: 'مفاهیم من' }).waitFor();
+  await page.getByRole('heading', { name: 'طرح‌های من' }).waitFor();
   await page.getByText(fixtureMobileE164, { exact: true }).waitFor();
   await firstConceptsResponsePromise;
 
@@ -221,7 +221,7 @@ try {
   );
   await page.reload({ waitUntil: 'domcontentloaded' });
   await Promise.all([reloadCsrfPromise, reloadConceptsPromise]);
-  await page.getByRole('heading', { name: 'مفاهیم من' }).waitFor();
+  await page.getByRole('heading', { name: 'طرح‌های من' }).waitFor();
   await page.getByText(fixtureMobileE164, { exact: true }).waitFor();
   const csrfAdvancedAfterReload = csrfValues.length > csrfCountBeforeReload &&
     csrfValues.at(-1) !== csrfValues.at(-2);

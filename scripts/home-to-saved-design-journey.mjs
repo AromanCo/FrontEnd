@@ -105,6 +105,7 @@ try {
   assert.deepEqual(writes, ['POST'], 'one explicit save creates one concept');
   await page.getByText('مفهوم رایحه با موفقیت ذخیره شد.', { exact: true }).waitFor();
   await page.goto(`${origin}/account`);
+  await page.getByRole('heading', { name: 'طرح‌های من', exact: true }).waitFor();
   await page.locator(`a[href="/studio/creative?concept=${encodeURIComponent(id)}"]`).waitFor();
   await capture(page, 'saved-account-390', true);
   await page.locator(`a[href="/studio/creative?concept=${encodeURIComponent(id)}"]`).click();

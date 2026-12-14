@@ -125,9 +125,9 @@ try {
     new URL(response.url()).pathname === '/api/v1/fragrance-concepts' &&
     response.request().method() === 'GET',
   );
-  await page.getByRole('link', { name: 'دیدن مفاهیم ذخیره‌شده' }).click();
+  await page.getByRole('link', { name: 'دیدن طرح‌های من' }).click();
   await page.waitForURL(`${frontendOrigin}/account`);
-  await page.getByRole('heading', { name: 'مفاهیم من' }).waitFor();
+  await page.getByRole('heading', { name: 'طرح‌های من' }).waitFor();
   const accountList = await accountListPromise;
   assert.equal(accountList.status(), 200, 'Account should list saved concepts');
   const listedConcepts = await accountList.json();

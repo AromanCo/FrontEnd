@@ -270,7 +270,7 @@ async function runIsolatedAccountJourney(browser, realNote) {
 
   try {
     await accountPage.goto(`${frontendOrigin}/account`, { waitUntil: 'domcontentloaded' });
-    await accountPage.getByRole('heading', { name: 'مفاهیم من' }).waitFor();
+    await accountPage.getByRole('heading', { name: 'طرح‌های من' }).waitFor();
     await accountPage.locator('article').nth(19).waitFor();
     assert.equal(await accountPage.locator('article').count(), 20, 'Account should render the first page of concepts');
     await accountPage.getByRole('button', { name: 'نمایش بیشتر' }).click();

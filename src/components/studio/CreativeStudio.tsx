@@ -916,7 +916,7 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
               ? activeSavedComposition.confirmed ? 'مفهوم رایحه با موفقیت ذخیره شد.' : 'این مفهوم در حساب شما ذخیره شده است.'
               : 'برای ثبت ترکیب در حساب خود، دکمهٔ ذخیره را بزنید.'}
           </p>
-          {activeSavedComposition && !hasSavedEdits && <Link className="studio-saved-link" href="/account">دیدن مفاهیم ذخیره‌شده</Link>}
+          {activeSavedComposition && !hasSavedEdits && <Link className="studio-saved-link" href="/account">دیدن طرح‌های من</Link>}
         </div>
       )}
       {(guidedImportError || guidedImportState === 'loading' || guidedImportState === 'invalid' || guidedDraftExpired || advisorDraftExpired || (advisorImportLocked && guidedDraft?.origin === 'advisor-fork' && guidedImportState === 'idle')) && <div className={guidedImportState === 'loading' || (advisorImportLocked && guidedDraft?.origin === 'advisor-fork' && guidedImportState === 'idle' && !advisorDraftExpired) ? 'studio-global-notice' : 'studio-global-error'} role={guidedImportState === 'loading' || (advisorImportLocked && guidedDraft?.origin === 'advisor-fork' && guidedImportState === 'idle' && !advisorDraftExpired) ? 'status' : 'alert'}>
@@ -942,7 +942,7 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
       </nav>
 
       {notice && <p role="status" className="studio-global-notice">{notice}</p>}
-      {error && <div role="alert" className="studio-global-error"><p>{error}</p>{conceptId && savedConceptLoadFailed && <div className="flex flex-wrap gap-3"><button type="button" className="guided-button-secondary" onClick={retrySavedConceptLoad} disabled={busy}>تلاش دوباره برای بارگذاری مفهوم</button><Link className="guided-button-secondary" href="/account">بازگشت به مفاهیم من</Link></div>}</div>}
+      {error && <div role="alert" className="studio-global-error"><p>{error}</p>{conceptId && savedConceptLoadFailed && <div className="flex flex-wrap gap-3"><button type="button" className="guided-button-secondary" onClick={retrySavedConceptLoad} disabled={busy}>تلاش دوباره برای بارگذاری مفهوم</button><Link className="guided-button-secondary" href="/account">بازگشت به طرح‌های من</Link></div>}</div>}
 
       <div className="studio-grid" inert={editorLocked || busy} aria-busy={Boolean(editorLocked || busy || guidedImportState === 'loading')}>
         <NoteLibrary notes={notes} families={families} selectedIds={selectedIds} count={selected.length} query={query} familyId={family} loading={loading} noteError={noteError} familyError={familyError} hasMore={hasMore} active={tab === 0} targetLayer={targetLayer}

@@ -41,7 +41,7 @@ async function loginFromPage(page, account) {
   await page.goto(`${frontendOrigin}/login`);
   await login(page, page, account);
   await page.waitForURL(`${frontendOrigin}/account`);
-  await page.getByRole('heading', { name: 'مفاهیم من' }).waitFor();
+  await page.getByRole('heading', { name: 'طرح‌های من' }).waitFor();
 }
 async function logout(page, context) {
   await page.goto(`${frontendOrigin}/account`);

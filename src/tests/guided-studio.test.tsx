@@ -130,7 +130,7 @@ describe('Guided Studio questionnaire and result', () => {
     expect(screen.getByRole('button', { name: 'رفتن به استودیوی خلاق' })).toHaveClass('guided-button-primary');
     expect(screen.queryByRole('button', { name: /ذخیره/ })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'دیدن مفاهیم ذخیره‌شده' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'دیدن طرح‌های من' })).toBeNull();
     expectNoConceptWrites();
   });
 

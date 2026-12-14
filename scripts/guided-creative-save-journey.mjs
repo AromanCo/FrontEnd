@@ -325,9 +325,9 @@ try {
   const accountListResponsePromise = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/v1/fragrance-concepts' && response.request().method() === 'GET',
   );
-  await page.getByRole('link', { name: 'دیدن مفاهیم ذخیره‌شده', exact: true }).click();
+  await page.getByRole('link', { name: 'دیدن طرح‌های من', exact: true }).click();
   await page.waitForURL(`${frontendOrigin}/account`);
-  await page.getByRole('heading', { name: 'مفاهیم من' }).waitFor();
+  await page.getByRole('heading', { name: 'طرح‌های من' }).waitFor();
   const accountListResponse = await accountListResponsePromise;
   assert.equal(accountListResponse.status(), 200, 'Account should receive HTTP 200 for the saved-concept list');
   const accountConcepts = await accountListResponse.json();
