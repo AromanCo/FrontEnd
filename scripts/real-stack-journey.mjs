@@ -89,7 +89,13 @@ try {
   };
   await choose('radio', /آرام و آسوده/);
   await next('جهان‌های رایحه');
-  await page.getByRole('checkbox', { name: /گلی/ }).check({ force: true });
+  const floralFamily = page.getByRole('checkbox', { name: /گلی/ });
+  await floralFamily.waitFor({ state: 'visible' });
+  await floralFamily.check({ force: true });
+  await page.waitForFunction(() => {
+    const nextButton = [...document.querySelectorAll('button')].find(button => button.textContent?.trim() === 'ادامه');
+    return nextButton instanceof HTMLButtonElement && !nextButton.disabled;
+  });
   await next('دمای حسی');
   await choose('radio', /نرم و متعادل/);
   await next('یک تصویر برای خیال');
