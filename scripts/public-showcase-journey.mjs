@@ -47,7 +47,7 @@ async function expectAdvisorControlsVisible(targetPage) {
 }
 try {
   for (const [path, heading] of [
-    ['/', 'رایحه‌ای که'], ['/shop', 'رایحه را انتخاب کنید'], ['/studio/guided', ''], ['/studio/creative', 'روایت رایحه'],
+    ['/', 'رایحه‌ات را بساز'], ['/shop', 'رایحه را انتخاب کنید'], ['/studio/guided', ''], ['/studio/creative', 'روایت رایحه'],
   ]) {
     const response = await page.goto(new URL(path, origin).href, { waitUntil: 'domcontentloaded' });
     assert.equal(response?.status(), 200, `${path} should be public`);

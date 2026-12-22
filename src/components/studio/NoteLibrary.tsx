@@ -26,7 +26,7 @@ export function NoteLibrary({
         <span className="studio-count-badge" aria-label={`${count} از ۶ نت انتخاب شده`}><strong>{count}</strong><span>از ۶ نت</span></span>
       </header>
 
-      <div className="studio-picker-context" role="status">
+      <div className="studio-picker-context" role="group" aria-label="لایهٔ هدف برای افزودن نت">
         <p>افزودن نت به لایهٔ <strong>{layerLabels[targetLayer]}</strong></p>
         <button type="button" onClick={onBackToComposition}>بازگشت به لایه‌ها</button>
       </div>
