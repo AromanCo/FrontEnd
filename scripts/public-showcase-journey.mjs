@@ -68,7 +68,7 @@ try {
       assert.equal(await link.getAttribute('href'), href, `${viewport} homepage entry should link to ${href}`);
     }
 
-    const firstChoice = homePage.getByRole('group', { name: 'رایحهٔ شما چه حسی داشته باشد؟' });
+    const firstChoice = homePage.getByRole('navigation', { name: 'شروع راهنما با یک حال‌وهوا' });
     await firstChoice.getByRole('link', { name: 'نزدیک و لطیف', exact: true }).click();
     await homePage.waitForURL(url => url.pathname === '/studio/guided' && url.searchParams.get('feeling') === 'intimate');
     const selected = homePage.locator('input[name="feeling"][value="intimate"]');
