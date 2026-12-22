@@ -848,3 +848,11 @@ body {
 .catalog-submit-label { animation: catalog-hide-label 0s 350ms forwards; }
 @keyframes catalog-show-pending { to { visibility: visible; } }
 @keyframes catalog-hide-label { to { visibility: hidden; } }
+
+/* Two unfinished guides after sign-in: both are shown with where each stopped. */
+.guided-resume-choice{max-width:44rem;margin:1.5rem auto;padding:1.4rem;border:1px solid #eae0dc;border-radius:1.1rem;background:#fffdfb}
+.guided-resume-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:1.2rem 0 .6rem;padding:0;list-style:none}
+.guided-resume-options li{display:grid;gap:.6rem;align-content:space-between;padding:1rem;border:1px solid #eae0dc;border-radius:.9rem}
+.guided-resume-detail{margin:0;line-height:1.9}
+.guided-resume-options button{min-height:2.9rem;width:100%}
+@media(max-width:680px){.guided-resume-choice{margin:.6rem auto;padding:1rem}.guided-resume-options{grid-template-columns:1fr}}

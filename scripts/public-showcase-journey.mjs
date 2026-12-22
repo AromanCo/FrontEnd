@@ -33,6 +33,10 @@ if (/^https?:\/\//i.test(apiBase)) {
   await page.route(`${apiBase.replace(/\/api\/v1$/, '')}/**`, route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await desktopPage.route(`${apiBase.replace(/\/api\/v1$/, '')}/**`, route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
 }
+for (const targetPage of [page, desktopPage]) {
+  // Chromium probes this conventional path even when the app has no favicon.
+  await targetPage.route('**/favicon.ico', route => route.fulfill({ status: 204 }));
+}
 page.on('request', recordApiRequest);
 desktopPage.on('request', recordApiRequest);
 async function expectAdvisorControlsVisible(targetPage) {
@@ -47,7 +51,7 @@ async function expectAdvisorControlsVisible(targetPage) {
 }
 try {
   for (const [path, heading] of [
-    ['/', 'رایحه‌ای که'], ['/shop', 'رایحه را انتخاب کنید'], ['/studio/guided', ''], ['/studio/creative', 'روایت رایحه'],
+    ['/', 'رایحه‌ات را بساز'], ['/shop', 'رایحه را انتخاب کنید'], ['/studio/guided', ''], ['/studio/creative', 'روایت رایحه'],
   ]) {
     const response = await page.goto(new URL(path, origin).href, { waitUntil: 'domcontentloaded' });
     assert.equal(response?.status(), 200, `${path} should be public`);
@@ -60,7 +64,7 @@ try {
   await page.goto(new URL('/', origin).href);
   await desktopPage.goto(new URL('/', origin).href, { waitUntil: 'domcontentloaded' });
   for (const [homePage, viewport] of [[page, 'mobile'], [desktopPage, 'desktop']]) {
-    const paths = homePage.getByRole('navigation', { name: 'دو راه برای شروع' });
+    const paths = homePage.getByRole('navigation', { name: 'راه‌های دیگر' });
     const destinations = ['/shop', '/studio/guided'];
     for (const href of destinations) {
       const link = paths.locator(`a[href="${href}"]`);
@@ -68,7 +72,7 @@ try {
       assert.equal(await link.getAttribute('href'), href, `${viewport} homepage entry should link to ${href}`);
     }
 
-    const firstChoice = homePage.getByRole('group', { name: 'رایحهٔ شما چه حسی داشته باشد؟' });
+    const firstChoice = homePage.getByRole('navigation', { name: 'شروع راهنما با یک حال‌وهوا' });
     await firstChoice.getByRole('link', { name: 'نزدیک و لطیف', exact: true }).click();
     await homePage.waitForURL(url => url.pathname === '/studio/guided' && url.searchParams.get('feeling') === 'intimate');
     const selected = homePage.locator('input[name="feeling"][value="intimate"]');

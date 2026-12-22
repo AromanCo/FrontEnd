@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ApiError, catalog, concepts, type Concept, type Family, type Note } from '@/lib/api/client';
+import { ApiError, catalog, concepts, type Concept, type Family, type Layer, type Note } from '@/lib/api/client';
 import { addNote, layers, moveNote, payload, reorder, type SelectedNote } from '@/lib/studio/composition';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { LoginForm } from '@/components/auth/LoginForm';
@@ -62,15 +62,30 @@ function resolveSavedConceptSelection(concept: Concept, catalogNotes: readonly N
 }
 
 type CreativeStudioProps = { conceptId?: string; fromGuided?: boolean; fromAdvisor?: boolean };
+type AdoptedConcept = Readonly<{ id: string; userId: string }>;
 
 export function CreativeStudio({ conceptId: requestedConceptId, ...props }: CreativeStudioProps) {
   const { user, authEnabled } = useAuth();
   const conceptId = authEnabled ? requestedConceptId : undefined;
-  const editorKey = conceptId ? JSON.stringify([conceptId, user?.id ?? null]) : 'draft';
-  return <CreativeStudioEditor key={editorKey} conceptId={conceptId} {...props} />;
+  // After its first save the draft editor moves to the concept's own address. It keeps running as that concept
+  // instead of remounting and loading it again, as long as the address and the person stay the same.
+  const [adopted, setAdopted] = useState<AdoptedConcept | null>(null);
+  const [draftGeneration, setDraftGeneration] = useState(0);
+  const [seenConceptId, setSeenConceptId] = useState(conceptId);
+  if (seenConceptId !== conceptId) {
+    setSeenConceptId(conceptId);
+    if (adopted && conceptId?.toLowerCase() !== adopted.id.toLowerCase()) {
+      // The address left the concept this editor saved: the next draft starts clean.
+      setAdopted(null);
+      setDraftGeneration(generation => generation + 1);
+    }
+  }
+  const keepsDraftEditor = Boolean(conceptId && adopted && adopted.id.toLowerCase() === conceptId.toLowerCase() && adopted.userId === user?.id);
+  const editorKey = conceptId && !keepsDraftEditor ? JSON.stringify([conceptId, user?.id ?? null]) : `draft-${draftGeneration}`;
+  return <CreativeStudioEditor key={editorKey} conceptId={conceptId} onFirstSave={setAdopted} {...props} />;
 }
 
-function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = false }: CreativeStudioProps) {
+function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = false, onFirstSave }: CreativeStudioProps & { onFirstSave?: (concept: AdoptedConcept) => void }) {
   const router = useRouter();
   const { user, loading: authLoading, authEnabled } = useAuth();
   const userId = user?.id;
@@ -84,7 +99,8 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(1);
+  const [targetLayer, setTargetLayer] = useState<Layer>('top');
   const [advisorOpen, setAdvisorOpen] = useState(false);
   const [advisorFocusRequest, setAdvisorFocusRequest] = useState(0);
   useEffect(() => {
@@ -464,6 +480,10 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
     const savedRouteIntent = routeIntentRef.current;
     const controller = new AbortController();
     const isCurrent = () => !controller.signal.aborted && routeIntentRef.current === savedRouteIntent;
+    if (loadedConceptIdRef.current && loadedConceptIdRef.current.toLowerCase() === conceptId.toLowerCase() && savedIdRef.current.toLowerCase() === conceptId.toLowerCase()) {
+      // This editor has just saved the concept now named by the address; its composition is already that concept.
+      return;
+    }
     if (loadedConceptIdRef.current !== conceptId) {
       loadedConceptIdRef.current = null;
       changeSavedTarget('');
@@ -719,7 +739,7 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
       setTab(1);
       return;
     }
-    changeSelected(current => addNote(current, note));
+    changeSelected(current => addNote(current, note, targetLayer));
     setNotice('');
   };
 
@@ -777,6 +797,13 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
       }
       changeSavedTarget(result.id);
       setSavedComposition({ ownerId: user.id, key: savedCompositionKey(body), confirmed: true });
+      if (!saveContext.saveTargetId && !conceptId) {
+        // First save: refresh, reopening and later edits all use this concept's address and ID.
+        loadedConceptIdRef.current = result.id;
+        setLoadedConceptId(result.id);
+        onFirstSave?.({ id: result.id, userId: user.id });
+        router.replace('/studio/creative?concept=' + encodeURIComponent(result.id), { scroll: false });
+      }
     } catch (cause) {
       if (saveContextIsCurrent()) {
         setError(cause instanceof ApiError ? cause.message : 'ذخیره انجام نشد.');
@@ -861,7 +888,7 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
     router.replace('/studio/creative');
   };
 
-  return <div className="studio-page">
+  return <div className="studio-page studio-visual">
     <header className="studio-intro">
       <div className="container studio-intro-inner">
         <div>
@@ -889,7 +916,7 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
               ? activeSavedComposition.confirmed ? 'مفهوم رایحه با موفقیت ذخیره شد.' : 'این مفهوم در حساب شما ذخیره شده است.'
               : 'برای ثبت ترکیب در حساب خود، دکمهٔ ذخیره را بزنید.'}
           </p>
-          {activeSavedComposition && !hasSavedEdits && <Link className="studio-saved-link" href="/account">دیدن مفاهیم ذخیره‌شده</Link>}
+          {activeSavedComposition && !hasSavedEdits && <Link className="studio-saved-link" href="/account">دیدن طرح‌های من</Link>}
         </div>
       )}
       {(guidedImportError || guidedImportState === 'loading' || guidedImportState === 'invalid' || guidedDraftExpired || advisorDraftExpired || (advisorImportLocked && guidedDraft?.origin === 'advisor-fork' && guidedImportState === 'idle')) && <div className={guidedImportState === 'loading' || (advisorImportLocked && guidedDraft?.origin === 'advisor-fork' && guidedImportState === 'idle' && !advisorDraftExpired) ? 'studio-global-notice' : 'studio-global-error'} role={guidedImportState === 'loading' || (advisorImportLocked && guidedDraft?.origin === 'advisor-fork' && guidedImportState === 'idle' && !advisorDraftExpired) ? 'status' : 'alert'}>
@@ -915,13 +942,13 @@ function CreativeStudioEditor({ conceptId, fromGuided = false, fromAdvisor = fal
       </nav>
 
       {notice && <p role="status" className="studio-global-notice">{notice}</p>}
-      {error && <div role="alert" className="studio-global-error"><p>{error}</p>{conceptId && savedConceptLoadFailed && <div className="flex flex-wrap gap-3"><button type="button" className="guided-button-secondary" onClick={retrySavedConceptLoad} disabled={busy}>تلاش دوباره برای بارگذاری مفهوم</button><Link className="guided-button-secondary" href="/account">بازگشت به مفاهیم من</Link></div>}</div>}
+      {error && <div role="alert" className="studio-global-error"><p>{error}</p>{conceptId && savedConceptLoadFailed && <div className="flex flex-wrap gap-3"><button type="button" className="guided-button-secondary" onClick={retrySavedConceptLoad} disabled={busy}>تلاش دوباره برای بارگذاری مفهوم</button><Link className="guided-button-secondary" href="/account">بازگشت به طرح‌های من</Link></div>}</div>}
 
       <div className="studio-grid" inert={editorLocked || busy} aria-busy={Boolean(editorLocked || busy || guidedImportState === 'loading')}>
-        <NoteLibrary notes={notes} families={families} selectedIds={selectedIds} count={selected.length} query={query} familyId={family} loading={loading} noteError={noteError} familyError={familyError} hasMore={hasMore} active={tab === 0}
+        <NoteLibrary notes={notes} families={families} selectedIds={selectedIds} count={selected.length} query={query} familyId={family} loading={loading} noteError={noteError} familyError={familyError} hasMore={hasMore} active={tab === 0} targetLayer={targetLayer}
           onQuery={value => updateNoteFilters(value.slice(0, 100), family)} onFamily={value => updateNoteFilters(query, value)}
-          onClearFilters={() => updateNoteFilters('', '')} onSelect={select} onRetry={() => void loadNotes(failedOffset)} onRetryFamilies={loadFamilies} onMore={() => void loadNotes(offset)} onContinue={() => openPanel(1)} />
-        <CompositionWorkspace selected={selected} name={name} active={tab === 1} onName={changeName} onBrowse={() => openPanel(0)} onPreview={() => openPanel(2)}
+          onClearFilters={() => updateNoteFilters('', '')} onSelect={select} onRetry={() => void loadNotes(failedOffset)} onRetryFamilies={loadFamilies} onMore={() => void loadNotes(offset)} onContinue={() => openPanel(1)} onBackToComposition={() => openPanel(1)} />
+        <CompositionWorkspace selected={selected} name={name} active={tab === 1} onName={changeName} onBrowse={() => openPanel(0)} onPreview={() => openPanel(2)} onAddToLayer={layer => { setTargetLayer(layer); openPanel(0); }} onSave={() => void save()} saveLabel={savedId ? 'ذخیرهٔ تغییرات' : 'ذخیرهٔ طرح'} allowSaving={authEnabled}
           onLayer={(id, layer) => changeSelected(current => moveNote(current, id, layer))}
           onRemove={id => { if (!savingRef.current) { changeSelected(current => current.filter(item => item.note.id !== id)); setNotice(''); } }}
           onReorder={(id, direction) => changeSelected(current => reorder(current, id, direction))}

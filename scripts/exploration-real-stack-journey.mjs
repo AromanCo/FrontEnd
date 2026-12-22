@@ -228,6 +228,7 @@ try {
   await smartPage.setViewportSize({ width: 900, height: 900 });
   await smartPage.goto(`${frontendOrigin}/studio/creative`);
   await smartPage.getByRole('heading', { name: 'روایت رایحه‌ی شما' }).waitFor();
+  await smartPage.getByRole('button', { name: 'افزودن نت به لایهٔ میانی' }).click();
   await smartPage.locator('#studio-panel-0[data-note-status="ready"][data-note-count="24"]').waitFor();
   const realNote = notes.find(note => note.slug === 'rose');
   await smartPage.locator(`#studio-panel-0 [data-note-id="${realNote.id}"]`).click();

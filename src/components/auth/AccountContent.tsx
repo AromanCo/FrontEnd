@@ -6,6 +6,7 @@ import { ApiError, concepts, type Concept, type User } from '@/lib/api/client';
 import { normalizeSearch } from '@/lib/normalize-search';
 import { Dialog } from '@/components/ui/Dialog';
 import { useAuth } from './AuthProvider';
+import { UnfinishedGuides } from '@/components/studio/guided/UnfinishedGuides';
 
 type Layer = 'top' | 'heart' | 'base';
 type CollectionAction = { kind: 'duplicate'; copy: Concept } | { kind: 'delete' };
@@ -203,7 +204,7 @@ function AuthenticatedAccountContent({ user, demoCheckout }: { user: User; demoC
         <div className="pointer-events-none absolute -left-14 -top-20 h-64 w-64 rounded-full border border-white/80" aria-hidden="true" />
         <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <h1 className="heading mt-3">مفاهیم من</h1>
+            <h1 className="heading mt-3">طرح‌های من</h1>
             <p className="mt-3 max-w-xl leading-8 text-[#715b72]">
               رایحه‌هایی که ساخته‌اید، همین‌جا منتظر ادامهٔ داستان شما هستند.
             </p>
@@ -237,6 +238,8 @@ function AuthenticatedAccountContent({ user, demoCheckout }: { user: User; demoC
           )}
         </div>
       )}
+
+      <UnfinishedGuides userId={user.id} />
 
       <section aria-labelledby="account-concepts-heading" className="mt-9 sm:mt-12">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -272,7 +275,7 @@ function AuthenticatedAccountContent({ user, demoCheckout }: { user: User; demoC
 
         {!loadingItems && items.length === 0 && listError && (
           <div className="card p-8 text-center">
-            <p role="alert" className="leading-8">مفاهیم ذخیره‌شده بارگذاری نشدند.</p>
+            <p role="alert" className="leading-8">طرح‌های ذخیره‌شده بارگذاری نشدند.</p>
             <button className="btn btn-secondary mt-5" type="button" disabled={Boolean(busy)} onClick={() => void loadPage()}>
               تلاش دوباره
             </button>

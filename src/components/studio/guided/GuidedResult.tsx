@@ -1,8 +1,8 @@
 import type { Family } from '@/lib/api/client';
 import type { GuidedAnswersDraft, RecommendationResult } from '@/lib/studio/guided/types';
 import { feelingOptions, guidedFamilyMood } from '@/lib/studio/guided/presentation';
-import { FragranceVessel } from '@/components/studio/FragranceVessel';
-import Link from 'next/link';
+import Image from 'next/image';
+import { familyImage, heroLayers } from '@/lib/visual/scent-imagery';
 
 const layerLabels = { top: 'آغازین', heart: 'میانی', base: 'پایه' } as const;
 const formatCount = new Intl.NumberFormat('fa-IR');
@@ -15,15 +15,8 @@ export function GuidedResult({
   onReview,
   onRestart,
   onInvalidStep,
-  onSave,
   onContinueCreative,
-  saveBusy,
-  saved,
-  saveMessage,
-  saveError,
-  savedConceptId,
   transferBusy,
-  allowSaving,
 }: {
   result: RecommendationResult;
   answers: GuidedAnswersDraft;
@@ -32,15 +25,8 @@ export function GuidedResult({
   onReview: () => void;
   onRestart: () => void;
   onInvalidStep: (step: number) => void;
-  onSave: () => void;
   onContinueCreative: () => void;
-  saveBusy: boolean;
-  saved: boolean;
-  saveMessage: string;
-  saveError: string;
-  savedConceptId?: string;
   transferBusy: boolean;
-  allowSaving: boolean;
 }) {
   if (result.status === 'invalid') {
     const field = result.issues[0]?.field ?? 'answers';
@@ -48,7 +34,6 @@ export function GuidedResult({
     return (
       <section className="guided-result guided-result-error" aria-labelledby="guided-result-heading">
         <span className="guided-result-mark" aria-hidden="true">!</span>
-        <p className="guided-step-kicker">نیاز به بازبینی</p>
         <h1 id="guided-result-heading" tabIndex={-1}>پیش از پیشنهاد، انتخاب‌ها را بررسی کنیم</h1>
         <p role="alert">{result.issues[0]?.message ?? result.explanation[0]}</p>
         <div className="guided-result-actions"><button type="button" className="guided-button-primary" onClick={() => onInvalidStep(step)}>بازبینی انتخاب</button><button type="button" className="guided-button-secondary" onClick={onReview}>مرور پاسخ‌ها</button></div>
@@ -60,7 +45,6 @@ export function GuidedResult({
     return (
       <section className="guided-result guided-result-empty" aria-labelledby="guided-result-heading">
         <div className="guided-result-empty-art" aria-hidden="true"><span>✧</span><i /><i /></div>
-        <p className="guided-step-kicker">پیشنهاد مفهومی</p>
         <h1 id="guided-result-heading" tabIndex={-1}>این بار، انتخاب‌ها را کمی تغییر دهیم</h1>
         <p className="guided-result-lede" role="status">{result.explanation.join(' ')}</p>
         {result.notices.map((notice, index) => <p className="guided-result-notice" key={`${notice}-${index}`}>{notice}</p>)}
@@ -80,38 +64,39 @@ export function GuidedResult({
   const likedIds = new Set((Array.isArray(answers.likedNoteIds) ? answers.likedNoteIds as string[] : []).map(id => id.toLowerCase()));
   const selectedFeeling = feelingOptions.find(option => option.value === answers.feeling);
   const [mainReason, ...moreReasons] = result.explanation;
+  // One band per family in the recommendation, top layer first. A single family is one large photo.
+  const familyArt = groups.flatMap(group => group.selections.map(selection => ({
+    layer: group.layer,
+    image: familyImage(selection.note.family_id ? familyById.get(selection.note.family_id.toLowerCase())?.slug : undefined),
+  }))).filter((item, index, all): item is { layer: typeof item.layer; image: NonNullable<typeof item.image> } =>
+    Boolean(item.image) && all.findIndex(other => other.image === item.image) === index).slice(0, 3);
+  const layerArt = familyArt.length ? familyArt : heroLayers.map(hero => ({ layer: hero.layer, image: hero.image }));
 
   return (
     <section className="guided-result" aria-labelledby="guided-result-heading">
       <div className="guided-result-intro">
         <div className="guided-result-copy">
-          <p className="guided-step-kicker">پیشنهاد استودیوی هدایت‌شده</p>
           <h1 id="guided-result-heading" tabIndex={-1}>این تصویرِ رایحهٔ شماست</h1>
           <p className="guided-result-name">{conceptName}</p>
           <ul className="guided-result-tags" aria-label="خلاصهٔ پیشنهاد">
             <li>{formatCount.format(result.selections.length)} نت</li>
             {selectedFeeling && <li>حال‌وهوای انتخابی، {selectedFeeling.label}</li>}
           </ul>
-          <div className="guided-result-vessel-mobile"><FragranceVessel mood={mood} decorative /></div>
           {mainReason && <p className="guided-result-mood">{mainReason}</p>}
           <p className="guided-result-disclaimer">این تصویر مفهومی برای کشف سلیقهٔ شماست و دستور ساخت عطر محسوب نمی‌شود.</p>
         </div>
-        <div className="guided-result-art" data-mood={mood}>
-          <div className="guided-result-art-halo" aria-hidden="true" />
-          <svg className="guided-result-botanical" viewBox="0 0 360 420" aria-hidden="true" focusable="false">
-            <path d="M64 333C124 258 86 173 168 73M169 206c29-58 70-86 118-99M137 254c-42-32-68-31-91-21M193 164c-13-44 0-76 23-103M169 215c49-13 83 0 114 29" />
-            <path d="M130 185c-49 8-69-7-83-28 35-9 68-1 83 28ZM193 167c44-4 65-23 78-47-38-1-67 16-78 47ZM115 267c-37 1-58-15-71-38 34 0 57 14 71 38ZM197 211c36-12 63-6 87 12-30 15-61 10-87-12ZM182 103c-20-29-18-54-4-77 20 25 22 49 4 77Z" />
-            <circle cx="285" cy="96" r="9" /><circle cx="285" cy="96" r="24" className="guided-orbit" />
-          </svg>
-          <FragranceVessel mood={mood} decorative />
-          <span className="guided-result-art-label">تصویر مفهومی</span>
-        </div>
+        <figure className="guided-result-art" data-mood={mood}>
+          <ol aria-hidden="true">
+            {layerArt.map(item => <li key={item.layer} data-layer={item.layer}><Image src={item.image.src} alt="" width={item.image.width} height={item.image.height} sizes="(max-width: 760px) 70vw, 30vw" /></li>)}
+          </ol>
+          <figcaption>تصویر مفهومی</figcaption>
+        </figure>
       </div>
 
       <section className="guided-result-actions-panel" aria-labelledby="guided-result-next">
         <div>
           <h2 id="guided-result-next">ترکیب را به سلیقهٔ خودتان بچینید</h2>
-          <p id="guided-transfer-description">با همین نام و نت‌ها وارد استودیو شوید و چیدمان لایه‌ها را تغییر دهید.</p>
+          <p id="guided-transfer-description">با همین نام و نت‌ها وارد استودیو شوید و چیدمان لایه‌ها را تغییر دهید. هر وقت آماده بودید، همان‌جا ذخیره کنید.</p>
         </div>
         <div className="guided-result-actions guided-result-actions-grid">
           <button
@@ -123,14 +108,9 @@ export function GuidedResult({
           >
             {transferBusy ? 'در حال انتقال…' : 'رفتن به استودیوی خلاق'}
           </button>
-          {allowSaving && <button type="button" className="guided-button-secondary" onClick={onSave} disabled={saveBusy || saved} aria-describedby="guided-save-description">{saveBusy ? 'در حال ذخیره…' : saved ? 'ذخیره شد' : 'ذخیرهٔ مفهوم'}</button>}
           <button type="button" className="guided-button-secondary" onClick={onReview}>مرور پاسخ‌ها</button>
           <button type="button" className="guided-button-quiet" onClick={onRestart}>شروع دوباره</button>
         </div>
-        {allowSaving && <div id="guided-save-description" aria-live="polite" aria-atomic="true">
-          {saveMessage && <p role="status" className="guided-actions-pending">{saveMessage}{saved && savedConceptId && <> <Link href="/account">دیدن مفاهیم ذخیره‌شده</Link></>}</p>}
-          {saveError && <p role="alert" className="guided-result-notice">{saveError}</p>}
-        </div>}
         {transferBusy && <p role="status" className="guided-actions-pending">پیشنهاد در حال انتقال به استودیوی خلاق است.</p>}
       </section>
 

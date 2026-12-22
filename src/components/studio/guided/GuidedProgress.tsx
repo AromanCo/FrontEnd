@@ -2,6 +2,7 @@ export const guidedStepNames = ['حال‌وهوا', 'خانواده‌ها', '�
 
 const formatStep = new Intl.NumberFormat('fa-IR');
 
+/** Six segments: done steps can be reopened, the current one is marked, later ones wait. */
 export function GuidedProgress({
   step,
   onReview,
@@ -15,34 +16,24 @@ export function GuidedProgress({
 
   return (
     <div className="guided-progress-wrap">
-      <div className="guided-progress-copy" aria-live="polite" aria-atomic="true">
-        <span>مرحلهٔ {stepNumber} از {total}</span>
-        <span>{current}</span>
-      </div>
+      <p className="guided-progress-copy" aria-live="polite" aria-atomic="true">گام {stepNumber} از {total}، {current}</p>
       <div
         className="guided-progress-track"
         role="progressbar"
-        aria-label="پیشرفت استودیوی هدایت‌شده"
+        aria-label="پیشرفت راهنما"
         aria-valuemin={1}
         aria-valuemax={guidedStepNames.length}
         aria-valuenow={step + 1}
-        aria-valuetext={`مرحلهٔ ${stepNumber} از ${total}، ${current}`}
-      >
-        <span style={{ width: `${((step + 1) / guidedStepNames.length) * 100}%` }} />
-      </div>
-      <ol className="guided-progress-steps" aria-label="مراحل کشف رایحه">
+        aria-valuetext={`گام ${stepNumber} از ${total}، ${current}`}
+      />
+      <ol className="guided-progress-steps" aria-label="گام‌های راهنما">
         {guidedStepNames.map((name, index) => {
-          const complete = index < step;
-          const indicator = <>
-            <span className="guided-progress-marker" aria-hidden="true">{complete ? '✓' : formatStep.format(index + 1)}</span>
-            <span>{name}</span>
-          </>;
-
+          const state = index < step ? 'done' : index === step ? 'current' : 'next';
           return (
-            <li key={name} aria-current={index === step ? 'step' : undefined}>
-              {complete
-                ? <button type="button" onClick={() => onReview(index)} aria-label={`بازبینی مرحلهٔ ${name}`}>{indicator}</button>
-                : <span>{indicator}</span>}
+            <li key={name} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+              {state === 'done'
+                ? <button type="button" onClick={() => onReview(index)} aria-label={`بازبینی مرحلهٔ ${name}`}><span className="guided-progress-name">{name}</span></button>
+                : <span className="guided-progress-segment"><span className="guided-progress-name">{name}</span></span>}
             </li>
           );
         })}

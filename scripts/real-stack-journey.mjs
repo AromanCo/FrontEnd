@@ -78,11 +78,24 @@ try {
   };
   const next = async heading => {
     await page.getByRole('button', { name: 'ادامه', exact: true }).click();
-    await page.getByRole('heading', { name: heading }).waitFor();
+    try {
+      await page.getByRole('heading', { name: heading, exact: true }).waitFor({ timeout: 15000 });
+    } catch (error) {
+      const current = await page.locator('h1:visible').allTextContents();
+      const alerts = await page.getByRole('alert').allTextContents();
+      const status = await page.locator('[role="status"]').allTextContents();
+      throw new Error(`Guided step transition to "${heading}" failed. Visible headings: ${JSON.stringify(current)}. Alerts: ${JSON.stringify(alerts)}. Status: ${JSON.stringify(status)}. ${error.message}`);
+    }
   };
   await choose('radio', /آرام و آسوده/);
   await next('جهان‌های رایحه');
-  await page.getByRole('checkbox', { name: /گلی/ }).check({ force: true });
+  const floralFamily = page.getByRole('checkbox', { name: /گلی/ });
+  await floralFamily.waitFor({ state: 'visible' });
+  await floralFamily.check({ force: true });
+  await page.waitForFunction(() => {
+    const nextButton = [...document.querySelectorAll('button')].find(button => button.textContent?.trim() === 'ادامه');
+    return nextButton instanceof HTMLButtonElement && !nextButton.disabled;
+  });
   await next('دمای حسی');
   await choose('radio', /نرم و متعادل/);
   await next('یک تصویر برای خیال');

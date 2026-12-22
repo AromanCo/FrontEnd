@@ -85,7 +85,7 @@ describe('BlendAdvisor Creative Studio integration', () => {
     await requestSuggestion();
     expect(screen.getByRole('region', { name: 'ترکیب فعلی' })).toHaveTextContent(noteA.name);
     expect(screen.getByRole('region', { name: 'پیشنهاد برای کاوش' })).toHaveTextContent(noteA.name);
-    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('heart');
+    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('top');
     expect(mocks.conceptCreate).not.toHaveBeenCalled();
     expect(mocks.conceptUpdate).not.toHaveBeenCalled();
   });
@@ -96,9 +96,9 @@ describe('BlendAdvisor Creative Studio integration', () => {
     await requestSuggestion();
     fireEvent.click(screen.getByRole('button', { name: 'ساخت نسخهٔ پیشنهادی' }));
     expect(await screen.findByText(/چیدمان پیشنهادی در ترکیب مفهومی اعمال شد/)).toBeInTheDocument();
-    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('top');
-    fireEvent.click(screen.getByRole('button', { name: 'بازگشت به ترکیب قبلی' }));
     expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('heart');
+    fireEvent.click(screen.getByRole('button', { name: 'بازگشت به ترکیب قبلی' }));
+    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('top');
     expect(mocks.conceptCreate).not.toHaveBeenCalled();
     expect(mocks.conceptUpdate).not.toHaveBeenCalled();
   });
@@ -123,7 +123,7 @@ describe('BlendAdvisor Creative Studio integration', () => {
     await waitFor(() => expect(document.activeElement).toBe(undo));
 
     fireEvent.click(undo);
-    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('heart');
+    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('top');
     const request = await screen.findByRole('button', { name: 'یک پیشنهاد برای ترکیبم' });
     await waitFor(() => expect(document.activeElement).toBe(request));
   });
@@ -133,7 +133,7 @@ describe('BlendAdvisor Creative Studio integration', () => {
     await addNoteAndOpenAdvisor();
     await requestSuggestion();
     fireEvent.click(screen.getByRole('button', { name: 'ترکیب فعلی را نگه می‌دارم' }));
-    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('heart');
+    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('top');
     expect(screen.queryByRole('button', { name: 'ساخت نسخهٔ پیشنهادی' })).not.toBeInTheDocument();
   });
 
@@ -144,7 +144,7 @@ describe('BlendAdvisor Creative Studio integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ترکیب فعلی را نگه می‌دارم' }));
     const request = await screen.findByRole('button', { name: 'یک پیشنهاد برای ترکیبم' });
     await waitFor(() => expect(document.activeElement).toBe(request));
-    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('heart');
+    expect(screen.getByLabelText(`لایه ${noteA.name}`)).toHaveValue('top');
   });
 
   it('expires Undo on the first manual edit after accepting a suggestion', async () => {

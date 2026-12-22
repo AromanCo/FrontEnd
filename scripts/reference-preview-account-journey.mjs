@@ -157,24 +157,32 @@ try {
   const conceptName = (await page.locator('.guided-result-name').textContent())?.trim();
   assert.ok(conceptName);
 
-  await page.getByRole('button', { name: 'ذخیرهٔ مفهوم', exact: true }).click();
-  const loginDialog = page.getByRole('dialog', { name: 'ورود برای ذخیرهٔ مفهوم' });
+  // Round 4.1: the Guided result hands off; the first save is an explicit Creative Studio action.
+  assert.equal(await page.getByRole('button', { name: /ذخیره/ }).count(), 0, 'Guided result must not offer Save.');
+  await page.getByRole('button', { name: 'رفتن به استودیوی خلاق', exact: true }).click();
+  await page.waitForURL(`${frontendOrigin}/studio/creative?from=guided`);
+  await page.locator('#studio-panel-0[data-note-status="ready"]').waitFor();
+  assert.equal(creates, 0, 'Handoff must not create a concept.');
+  const save = page.locator('button.studio-save-top');
+  await save.click();
+  const loginDialog = page.getByRole('dialog', { name: 'ورود برای ذخیره' });
   await loginDialog.waitFor();
   assert.equal(creates, 0, 'Guest Save must not create a concept.');
   await verifyLogin(page, loginDialog);
   await loginDialog.waitFor({ state: 'detached' });
-  await page.getByText('وارد شدید. برای ذخیرهٔ این پیشنهاد، دوباره دکمهٔ ذخیره را بزنید.', { exact: true }).waitFor();
+  await page.getByText('وارد شدید. برای تکمیل ذخیره، دکمه ذخیره مفهوم را بزنید.', { exact: true }).waitFor();
   assert.equal(creates, 0, 'Login must not save without another explicit click.');
   const createResponsePromise = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/v1/fragrance-concepts' && response.request().method() === 'POST');
-  await page.getByRole('button', { name: 'ذخیرهٔ مفهوم', exact: true }).click();
+  await save.click();
   const createResponse = await createResponsePromise;
   assert.equal(createResponse.status(), 201);
   const created = await createResponse.json();
   assert.ok(created.id);
   assert.equal(creates, 1);
+  await page.waitForURL(`${frontendOrigin}/studio/creative?concept=${created.id}`);
 
-  await page.getByRole('link', { name: 'دیدن مفاهیم ذخیره‌شده' }).click();
+  await page.goto(`${frontendOrigin}/account`, { waitUntil: 'domcontentloaded' });
   await page.waitForURL(`${frontendOrigin}/account`);
   await page.getByRole('heading', { name: conceptName, exact: true }).waitFor();
   await checkLayout(page, 'Saved concept account view');

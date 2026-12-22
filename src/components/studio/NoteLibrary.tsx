@@ -1,17 +1,18 @@
 'use client';
 import { useState } from 'react';
-import type { Family, Note } from '@/lib/api/client';
+import type { Family, Layer, Note } from '@/lib/api/client';
 import { FacetedNoteCard } from '@/components/studio/FacetedNoteCard';
 import { familyMood } from '@/lib/studio/presentation';
+import { layerLabels } from '@/lib/studio/composition';
 
 export function NoteLibrary({
-  notes, families, selectedIds, count, query, familyId, loading, noteError, familyError, hasMore, active,
-  onQuery, onFamily, onClearFilters, onSelect, onRetry, onRetryFamilies, onMore, onContinue,
+  notes, families, selectedIds, count, query, familyId, loading, noteError, familyError, hasMore, active, targetLayer = 'top',
+  onQuery, onFamily, onClearFilters, onSelect, onRetry, onRetryFamilies, onMore, onContinue, onBackToComposition = () => undefined,
 }: {
-  notes: Note[]; families: Family[]; selectedIds: Set<string>; count: number; query: string; familyId: string;
+  notes: Note[]; families: Family[]; selectedIds: Set<string>; count: number; query: string; familyId: string; targetLayer?: Layer;
   loading: boolean; noteError: string; familyError: string; hasMore: boolean; active: boolean;
   onQuery: (value: string) => void; onFamily: (value: string) => void; onClearFilters: () => void; onSelect: (note: Note) => void;
-  onRetry: () => void; onRetryFamilies: () => void; onMore: () => void; onContinue: () => void;
+  onRetry: () => void; onRetryFamilies: () => void; onMore: () => void; onContinue: () => void; onBackToComposition?: () => void;
 }) {
   const atLimit = count >= 6;
   const hasNotes = notes.length > 0;
@@ -24,6 +25,11 @@ export function NoteLibrary({
         <div><h2 id="studio-panel-0-heading" tabIndex={-1}>کتابخانه نت‌ها</h2><p>{count ? 'نتی تازه به ترکیب اضافه کنید یا چیدمان نت‌های فعلی را ببینید.' : 'با یک نت شروع کنید. از نام یا خانوادهٔ رایحه برای پیدا کردنش کمک بگیرید.'}</p></div>
         <span className="studio-count-badge" aria-label={`${count} از ۶ نت انتخاب شده`}><strong>{count}</strong><span>از ۶ نت</span></span>
       </header>
+
+      <div className="studio-picker-context" role="group" aria-label="لایهٔ هدف برای افزودن نت">
+        <p>افزودن نت به لایهٔ <strong>{layerLabels[targetLayer]}</strong></p>
+        <button type="button" onClick={onBackToComposition}>بازگشت به لایه‌ها</button>
+      </div>
 
       <div className="studio-filters">
         <label className="studio-search">

@@ -108,6 +108,22 @@ Passing one gate does not imply passing the next. Successful CI does not prove d
 
 ## 8. Proposed development roadmap
 
+### Current delivery order and acceptance — 2026-12-14 (Tehran)
+
+AROMAN releases remain **FROZEN** while local and GitHub baselines are reconciled. The current verified code baseline supports local design work only. Keep the delivery evidence for a runnable demo separate from evidence and a separate owner decision for any production release.
+
+The design direction is Persian RTL, a modern minimalist editorial feel, and Creative Studio as the primary entry; the Guide is another route into the same flow. Use warm ivory and deep green with pomegranate reserved for selected or current states. Preserve conceptual fragrance boundaries, existing note IDs and ordering, Smart Perfumer behavior, and the API contract. The first Home → Creative → explicitly saved journey is implemented on FrontEnd `feat/home-to-saved-design`, implementation `e15cf77c2af808d37727f282852106e471d3a973`, from documentation base `3a59b5af1962cf4ade47769e8f896a5857092b01`. It reuses the two local PR #106 commits and the recovered visual slice. The named Round 4.1 ZIP and the individually named Home/Studio reference captures were not present in the searched workspace; available `figma-stage2` captures, the recovered UI, and the Pexels source ledger were used. The production release remains frozen; local demo capability and production authorization are separate records.
+
+| Order | Slice | Acceptance outcome |
+| --- | --- | --- |
+| 0 | Reset baseline and local MVP runner | **Local demo baseline passed:** active FrontEnd and Backend development worktrees are based on verified `origin/develop`; the runner uses Backend `e69c286f6758847c08077b12ab621341ebb2a557`. Home, both Studios, and Catalog returned HTTP 200; typecheck, responsive Guided-to-Creative handoff, and a real FakeSMS sign-in → explicit Save → Account journey passed against disposable SQLite. This is not deployment readiness. |
+| 1 — current review | One complete Home → Creative Studio → explicitly saved design journey, with the Guide as a route into the same flow | **Local acceptance passed; owner visual review pending.** On the exact implementation SHA above, Home’s primary action was visible in the first 390×844 viewport; note selection, name, sign-in preservation, one explicit create, Account reopen by the same `?concept=ID`, and Guide resume/transfer passed. `guide-return` and `visual-slice` passed at 390px and 1440px. Captures include Home and populated Creative at both widths plus a full saved Account state. The local demo does not authorize release. |
+| 2 — next after review | Extend the accepted visual direction to Catalog and product detail | **Not started.** Accept after both routes carry the reviewed visual system and the local browse-to-detail journey passes on mobile and desktop. Product claims and availability remain tied to verified catalog data. |
+| 3 | Cart, demo checkout, and orders | **Not started.** Accept only as an explicitly simulated local flow with demo data and no real payment or fulfillment. Record the passed journey and its limitations. |
+| 4 | Production release review | **On hold.** Requires a separate owner release decision and current target-environment evidence. Local preview, screenshots, merged PRs, and CI do not lift the hold. |
+
+The repository roadmap below is historical planning context. This dated delivery order supersedes its earlier proposed next milestone while the release hold is active.
+
 This sequence is a recommendation, not an approved commitment. Each item needs a scoped milestone and acceptance criteria.
 
 | Order | Proposed milestone | Depends on | Completion evidence |

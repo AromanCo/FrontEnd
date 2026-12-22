@@ -233,7 +233,7 @@ describe('saved concept editor', () => {
     expect(signal.aborted).toBe(true);
     await act(async () => { pendingSecond.resolve({ ...saved, id: 'saved-other', name: 'پاسخ حساب قبلی' }); });
     expect(screen.queryByDisplayValue('پاسخ حساب قبلی')).not.toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'بازگشت به مفاهیم من' })).toHaveAttribute('href', '/account');
+    expect(await screen.findByRole('link', { name: 'بازگشت به طرح‌های من' })).toHaveAttribute('href', '/account');
     expect(screen.getAllByRole('button', { name: 'ذخیره مفهوم' })[0]).toBeDisabled();
     expect(mocks.conceptUpdate).not.toHaveBeenCalled();
   });
@@ -254,7 +254,7 @@ describe('saved concept editor', () => {
     expect(screen.queryByText('مفهوم رایحه با موفقیت ذخیره شد.')).not.toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'ذخیره تغییرات' })[0]);
     expect(await screen.findByText('مفهوم رایحه با موفقیت ذخیره شد.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'دیدن مفاهیم ذخیره‌شده' })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: 'دیدن طرح‌های من' })).toHaveAttribute('href', '/account');
     fireEvent.change(input, { target: { value: 'ویرایش بعد از ذخیره' } });
     expect(screen.getByText('تغییرات ذخیره نشده‌اند.')).toBeInTheDocument();
     expect(screen.queryByText('مفهوم رایحه با موفقیت ذخیره شد.')).not.toBeInTheDocument();
