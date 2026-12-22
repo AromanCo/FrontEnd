@@ -459,6 +459,7 @@
   .studio-visual .studio-intro h1 { font-size: clamp(1.7rem, 6vw, 2.5rem); }
   .studio-visual .studio-grid { display: block; }
   .studio-visual .studio-panel { border-radius: var(--vs-radius); }
+  .studio-visual .studio-panel[data-active="false"] { display: none; }
   .studio-visual .studio-panel[data-active="true"] { display: block; }
   .studio-visual .studio-picker-context { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-block: .8rem; padding: .65rem .75rem; border-inline-start: 3px solid var(--vs-pomegranate); background: var(--vs-pomegranate-soft); color: var(--vs-ink); }
   .studio-visual .studio-picker-context p { margin: 0; font-size: .86rem; }

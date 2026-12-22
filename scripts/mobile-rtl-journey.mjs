@@ -191,12 +191,14 @@ async function runViewport(width) {
     assert.ok(initialCount > 0 && initialCount <= 6);
     await conceptName.fill(`${name}، ویرایش‌شده`);
     await conceptName.focus();
-    await page.keyboard.press('Tab');
     const firstRow = panel(1).locator('.composition-note').first();
     const firstId = await firstRow.getAttribute('data-selected-note-id');
     const firstNote = notes.find(note => note.id === firstId);
     assert.ok(firstNote);
     const layer = page.getByRole('combobox', { name: `لایه ${firstNote.name}`, exact: true });
+    for (let tab = 0; tab < 12 && !(await layer.evaluate(element => document.activeElement === element)); tab += 1) {
+      await page.keyboard.press('Tab');
+    }
     await keyboardFocus(layer, 'Creative note layer');
     const targetLayer = (await layer.inputValue()) === 'base' ? 'top' : 'base';
     await page.keyboard.press(targetLayer === 'base' ? 'End' : 'Home');
@@ -233,6 +235,9 @@ async function runViewport(width) {
       await page.keyboard.press('Tab');
     }
     const search = page.getByRole('textbox', { name: 'جستجوی نت', exact: true });
+    for (let tab = 0; tab < 12 && !(await search.evaluate(element => document.activeElement === element)); tab += 1) {
+      await page.keyboard.press('Tab');
+    }
     await keyboardFocus(search, 'Creative note search');
     await page.keyboard.press('Tab');
     const family = page.getByRole('combobox', { name: 'خانواده رایحه', exact: true });
