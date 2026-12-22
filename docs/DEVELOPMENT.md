@@ -14,7 +14,7 @@ AROMAN_TEST_PYTHON="$AROMAN_ROOT/Backend/.venv/bin/python" \
 npm run preview:mvp:local 2>&1 | tee -a "$HOME/Dev/Aroman-archive/2026-12-14/preview.log"
 ```
 
-The current consolidated preview is `http://localhost:46083`. It starts FastAPI and Next.js with disposable SQLite and private local FakeSMS, and stays available until Ctrl+C. On later starts, open the loopback URL printed by the runner. The run log and archived workstation evidence are under `/home/mrq/Dev/Aroman-archive/2026-12-14/`.
+The current consolidated preview is `http://localhost:34193`. It starts FastAPI and Next.js with disposable SQLite and private local FakeSMS, and stays available until Ctrl+C. On later starts, open the loopback URL printed by the runner. The run log and archived workstation evidence are under `/home/mrq/Dev/Aroman-archive/2026-12-14/`.
 
 The focused direct journey can run against that live preview by setting `FRONTEND_ORIGIN`, `AROMAN_BROWSER_API_BASE_URL`, `AROMAN_TEST_OTP_SOCKET`, `AROMAN_TEST_DB_MODE=sqlite`, and `AROMAN_CAPTURE_DIR`, then running `npm run test:browser:home-to-saved-design`. `npm run test:browser:guide-return` and `npm run test:browser:visual-slice` start their own disposable runner instances with the same Backend pin and Python. On the recorded implementation revision, direct Home→save→Account reopen passed at 390px and 1440px with one create request; both Guided browser suites passed at 390px and 1440px. The test preview is now consolidated onto these primary checkout paths. `npm run typecheck`, `npm run lint`, and `npm audit --omit=dev --audit-level=critical` passed. This is local demo evidence and does not lift the release hold.
 
