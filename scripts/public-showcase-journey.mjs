@@ -33,6 +33,10 @@ if (/^https?:\/\//i.test(apiBase)) {
   await page.route(`${apiBase.replace(/\/api\/v1$/, '')}/**`, route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await desktopPage.route(`${apiBase.replace(/\/api\/v1$/, '')}/**`, route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
 }
+for (const targetPage of [page, desktopPage]) {
+  // Chromium probes this conventional path even when the app has no favicon.
+  await targetPage.route('**/favicon.ico', route => route.fulfill({ status: 204 }));
+}
 page.on('request', recordApiRequest);
 desktopPage.on('request', recordApiRequest);
 async function expectAdvisorControlsVisible(targetPage) {
