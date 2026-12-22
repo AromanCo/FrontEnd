@@ -60,7 +60,7 @@ try {
   await page.goto(new URL('/', origin).href);
   await desktopPage.goto(new URL('/', origin).href, { waitUntil: 'domcontentloaded' });
   for (const [homePage, viewport] of [[page, 'mobile'], [desktopPage, 'desktop']]) {
-    const paths = homePage.getByRole('navigation', { name: 'دو راه برای شروع' });
+    const paths = homePage.getByRole('navigation', { name: 'راه‌های دیگر' });
     const destinations = ['/shop', '/studio/guided'];
     for (const href of destinations) {
       const link = paths.locator(`a[href="${href}"]`);

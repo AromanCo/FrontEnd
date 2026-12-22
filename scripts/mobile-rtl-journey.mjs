@@ -125,7 +125,7 @@ async function runViewport(width) {
     await page.keyboard.press('Enter');
     if (mobile) assert.equal(await menu.getAttribute('aria-expanded'), 'false');
 
-    const progress = page.getByRole('progressbar', { name: 'پیشرفت استودیوی هدایت‌شده' });
+    const progress = page.getByRole('progressbar', { name: 'پیشرفت راهنما' });
     assert.equal(await progress.getAttribute('aria-valuenow'), '1');
     const continueButton = page.getByRole('button', { name: 'ادامه', exact: true });
     assert.equal(await continueButton.isDisabled(), true, 'Unanswered Guided step must not continue');

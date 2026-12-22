@@ -78,7 +78,14 @@ try {
   };
   const next = async heading => {
     await page.getByRole('button', { name: 'ادامه', exact: true }).click();
-    await page.getByRole('heading', { name: heading }).waitFor();
+    try {
+      await page.getByRole('heading', { name: heading, exact: true }).waitFor({ timeout: 15000 });
+    } catch (error) {
+      const current = await page.locator('h1:visible').allTextContents();
+      const alerts = await page.getByRole('alert').allTextContents();
+      const status = await page.locator('[role="status"]').allTextContents();
+      throw new Error(`Guided step transition to "${heading}" failed. Visible headings: ${JSON.stringify(current)}. Alerts: ${JSON.stringify(alerts)}. Status: ${JSON.stringify(status)}. ${error.message}`);
+    }
   };
   await choose('radio', /آرام و آسوده/);
   await next('جهان‌های رایحه');
